@@ -1,0 +1,2493 @@
+D 0x4000 0x4016 cabecera  Cabecera del cartucho: AB, INIT 0x4016, y el nombre "MAPPY1"
+B 0x4016 ===== ARRANQUE =====
+L 0x4016 arranque  INIT: pila en 0xF000, registros del VDP, interrupcion en H.KEYI, la RAM de 0xE000 a cero, los graficos a la VRAM, el sonido y las 5 tareas; luego entra en el turno de tareas
+C 0x4016 la pila de arranque; las tareas tienen la suya
+C 0x4019 R0-R7 de la tabla 0x7797 (SCREEN 1, nombres en 0x0C00)
+C 0x401C H.KEYI = jp 0x40A6: la interrupcion del VDP entra en el cuadro
+C 0x4027 0xE000-0xEFFF a cero (4 KB)
+C 0x4034 los patrones y los colores de la pantalla
+C 0x4037 la tabla de colores (0x0F80)
+C 0x403A la parte del marcador y las letras
+C 0x403D los 21 bytes de 0x62C6 en 0x0FC0
+C 0x4040 los sprites (0x1000)
+C 0x4043 el sonido a cero
+C 0x4046 la tabla de sprites
+C 0x4049 las 5 tareas, con su pila
+L 0x404C turno  El turno de tareas: en los cuadros pares la lista 0x408E (las tareas 0-3), en los impares la 0x4098 (la 0 y la 4)
+C 0x404F 0xE006: el turno cambia de lista cada vez
+C 0x4054 par: lista 0x408E
+C 0x4059 impar: lista 0x4098
+L 0x405E cede  Una tarea cede el turno: guarda su pila en su bloque (0xE002) y salta a la siguiente de la lista (0xE004 + 2); al llegar al 0xFFFF vuelve a empezar el turno
+C 0x405E la pila de quien cede...
+C 0x4063 ...en el primer par de su bloque
+C 0x4069 la lista, un puesto mas alla
+L 0x4073 cede_siguiente  Entra la tarea de la lista en HL: su bloque en 0xE002 y su pila de vuelta; `ret` la deja donde cedio
+C 0x407B 0xFFFF: lista acabada, otra vuelta
+C 0x4085 el bloque de la tarea...
+C 0x4088 ...su primer par es su pila...
+C 0x408C ...y `ret` sigue donde cedio
+D 0x408E 0x409E listas_tareas  Las dos listas del turno, terminadas en 0xFFFF: 0xEF00 0xEF20 0xEF40 0xEF60 (cuadros pares) y 0xEF00 0xEF80 (impares)
+B 0x409E ===== TAREA 0: LA ESPERA (bloque 0xEF00) =====
+L 0x409E tarea0  La primera de las dos listas: abre la interrupcion del VDP (R1 = 0xE2) y espera parada; la interrupcion le rehace la pila (0xEF20)
+C 0x409E R1 = 0xE2: pantalla, sprites de 16x16 y la interrupcion abierta
+C 0x40A4 aqui se queda el Z80 hasta la interrupcion
+B 0x40A6 ===== EL CUADRO (interrupcion) =====
+L 0x40A6 cuadro  La interrupcion del VDP, que no vuelve: pila de la tarea 0 de nuevo, cierra la interrupcion, cuenta el cuadro, sube los sprites, lee teclado y mando, da paso al sonido y a la musica, y cede
+C 0x40A6 la pila de la tarea 0, desde arriba: lo que hubiera se tira
+C 0x40A9 RDVDP: leer el estado baja la peticion de interrupcion
+C 0x40AC R1 = 0xC2: sin la interrupcion mientras se trabaja
+C 0x40B2 0xE001: el contador de cuadros
+C 0x40B9 la tabla de sprites a la VRAM, girando
+C 0x40BC el teclado y el mando
+C 0x40BF el sonido
+C 0x40C2 los sprites de la copia
+C 0x40C5 las demas tareas de la lista
+L 0x40CA pon_tareas  Las 5 tareas: a cada bloque de 0x20 bytes desde 0xEF00 su pila en +0x1E, y alli la direccion de arranque de la tabla 0x40E4
+C 0x40D2 la pila de la tarea: el bloque + 0x1E
+C 0x40D9 y en la pila, donde arranca
+D 0x40E4 0x40EE tareas_arranque  Donde arranca cada tarea: 0x409E (la espera), 0x72DC, 0x40F3 (la partida), 0x5BFA y 0x5D34
+L 0x40EE tarea_vacia  Una tarea que solo cede: nadie la pone en la tabla de 0x40E4
+B 0x40F3 ===== TAREA 2: LA PARTIDA (bloque 0xEF40) =====
+L 0x40F3 tarea2  La partida: suena la musica del titulo, se pone la pantalla de presentacion y se espera al espacio (o al boton); luego la partida, ronda a ronda
+C 0x40F3 0xF006: la musica del titulo
+C 0x40F8 la puntuacion a cero y el record a 20000
+L 0x40FB presentacion  La presentacion: patrones y colores en la tabla de 0x2000/0x0F80 (R4 = 5, R3 = 0x3F), la pantalla del titulo y a esperar el espacio
+C 0x40FE R4 = 5: los patrones desde 0x2800 (el logotipo y las letras del titulo)
+C 0x4105 R3 = 0x3F: los colores desde 0x0FC0
+C 0x410C 0xE06E = 0: en la presentacion
+C 0x4110 la pantalla del titulo
+L 0x4113 espera_espacio  Turno a turno hasta que se pulse el espacio o el boton (0xE70D, bits 4-5)
+L 0x4120 empieza  La partida: R4 = 4 y R3 = 0x3E (los patrones del juego), la pantalla a 0x20, 3 vidas, ronda 1, puntuacion a cero
+C 0x4120 R4 = 4: los patrones desde 0x2000
+C 0x4127 R3 = 0x3E: los colores desde 0x0F80
+C 0x412E la tabla de nombres a cero
+C 0x4138 0xE06E = 1: en partida
+C 0x413D 3 vidas
+C 0x4142 ronda 1 (0xE044 en binario, 0xE045 en BCD)
+C 0x414A 0xE051 = 11: los sprites que se giran
+C 0x414F 0xE04D-0xE050 = 0xFF
+C 0x415D 0xE03B (Mappy atrapado), 0xE03C (ronda acabada) y 0xE042 a cero
+C 0x4167 la puntuacion a cero y la primera vida extra
+L 0x416A ronda  Una ronda: la pantalla, la mansion, los objetos, Mappy, los gatos y el marcador
+C 0x416A el decorado en blanco y el marcador
+C 0x41A9 0xE073 = 1
+C 0x41AE 0x30 turnos parado antes de empezar
+C 0x41B7 la musica de la partida (0xF008/0xF009)
+L 0x41C6 ronda_turno  Un turno de la ronda (la partida va en los cuadros pares: 30 turnos por segundo): si 0xE042, solo el sonido apagado; si no, la musica que toque y todos los que se mueven
+C 0x41D3 0xE03F: la musica de la prisa (0xF00A/0xF00B) o la normal
+C 0x41EF y los objetos de la ronda, en orden
+L 0x4216 ronda_fin  Acabada la ronda (0xE03C) o atrapado Mappy (0xE03B): si no, cede y otro turno
+L 0x4229 ronda_superada  0xE03C: la ronda acabada
+L 0x4236 deja_acabar  La musica fuera y, turno a turno, se dejan acabar los gatos y las ondas (0xE500, 0xE510, 0xE540) hasta que no queda ninguna
+C 0x4253 se espera mientras quede alguna onda (0xE500, 0xE510 o 0xE540)
+L 0x426A siguiente_ronda  La ronda siguiente: +1 en binario y en BCD, la pausa y la musica de fin de ronda (0xF004)
+C 0x4288 0x10 turnos
+C 0x4291 0xF004: la musica de ronda superada
+C 0x4296 0x30 turnos y la ronda nueva
+L 0x42A2 atrapado  0xE03B: Mappy atrapado: forma 0x14, se deja acabar lo que se mueve, una vida menos, la musica de la muerte y otra vez la ronda (o fin de partida)
+C 0x42A6 la forma de Mappy atrapado
+C 0x42AE una vida menos
+C 0x42CA 0xF005: la musica de la muerte
+C 0x42D8 sin vidas: fin de partida
+L 0x42E4 fin_partida  GAME OVER en la pantalla, 0x60 turnos y vuelta a la presentacion
+L 0x42F3 espera  Espera los turnos de 0xE040 (de 2 cuadros), cediendo en cada uno
+L 0x4302 pon_game_over  GAME OVER en el centro con una linea en blanco encima y otra debajo
+D 0x431E 0x4336 txt_game_over  " GAME OVER " y una linea de 11 espacios, cada uno terminado en 0xFF
+L 0x4336 calla_musica  Las 4 voces de la musica de la partida apagadas (0xF008-0xF00B y sus 0xF108-0xF10B)
+L 0x4350 pon_titulo  La pantalla del titulo: borrada, el record y la puntuacion, el logotipo (4 filas de 20) y los textos
+C 0x435A la cabecera: SCORE (0x442A, patrones 0x2B-0x2F)...
+C 0x4363 ...y HI-SCORE (0x4427, 0x28-0x2F)
+C 0x436C el record (0xE060)
+C 0x4375 la puntuacion (0xE046)
+C 0x437E las 4 filas del logotipo MAPPY
+D 0x43B1 0x4402 logotipo  El logotipo MAPPY: 4 filas de patrones (21, 20, 20 y 20) para 0x0CA5, 0x0CC5, 0x0CE5 y 0x0D05
+L 0x4402 pon_titulo_textos  PUSH SPACE KEY, la marca namcot (patrones 0xA0-0xA7), el copyright y ALL RIGHTS RESERVED
+D 0x4427 0x4473 txt_titulo  Los textos del titulo, cada uno con 0xFF: HI-SCORE (patrones 0x28-0x2F; SCORE son los 5 ultimos), "@ 1983 1984 NAMCO LTD>" (@ = el simbolo de copyright, > = el punto), "ALL RIGHTS RESERVED", PUSH SPACE KEY (letras en azul claro, 0x01-0x1A) y la marca namcot (0xA0-0xA7)
+B 0x4473 ===== MAPPY (0xE700) =====
+L 0x4473 pon_mappy  Mappy al empezar la ronda: activo, Y = 0xA0, X = 0x188 (abajo a la derecha, en la cama elastica), color 5, estado 0, mirando a la izquierda
+C 0x4478 Y (0xE705)
+C 0x447D X (0xE707, 16 bits: la mansion es mas ancha que la pantalla)
+C 0x4493 color 5, azul claro
+C 0x4498 estado 0 (0xE703)
+C 0x449D 0xE710 = 1: mirando a la izquierda
+L 0x44A3 mueve_mappy  Mappy en un turno: lo mueve (0x5553); si anda por un piso (estado 2), mira si pisa un objeto; con el espacio, la puerta que tenga delante; luego su forma y el desplazamiento de la pantalla
+C 0x44A7 0xE056 = 0: el que se mueve es Mappy
+C 0x44AE solo andando por un piso (estado 2)
+C 0x44B6 la casilla bajo sus pies (Y + 4, X + 8)
+C 0x44C5 0x80-0x9F: un objeto robado (cada uno son 2x2 casillas)
+C 0x44CF la mitad derecha del objeto: una casilla a la izquierda
+C 0x44D4 busca el objeto en la lista de 0xE200 por su casilla
+C 0x44F1 cogido: +4 = 1 (lo cobra 0x5268)
+L 0x44F6 mappy_puerta  Con el espacio o el boton (0xE70D, bits 4-5): de la casilla de Mappy hacia donde mira, hasta el borde de la pantalla (0xE067/0xE068), la primera puerta (casillas 0x60-0x65); si esta en la lista de 0xE300, se le pide que se mueva (+0 = 3)
+C 0x450D 0xE710 = 0: mirando a la derecha, se busca hacia la derecha
+C 0x4513 las casillas que quedan hasta la columna 0xE067
+C 0x451D una puerta: casillas 0x60-0x65
+C 0x452C mirando a la izquierda: hasta la columna 0xE068
+C 0x4545 la puerta en la lista de 0xE300 por su casilla
+C 0x4563 +0 = 3: que se abra o se cierre
+L 0x456A mappy_al_fondo  En el estado 0x0E con la Y a 0xB0 o mas, Mappy ha caido al fondo: atrapado (0xE03B)
+C 0x4571 por debajo de 0xB0
+C 0x4578 0xE03B = 1: Mappy atrapado (ha caido al fondo sin cama)
+L 0x457E mappy_forma  La forma de Mappy segun su estado (tabla 0x458D)
+D 0x458D 0x45C9 mappy_formas_salto  Los saltos de 0x458C, uno por estado (el estado es par): andando, saltando, cayendo, en la cama...
+L 0x45C9 mappy_anda  Andando o parado: formas 0x00/0x04 (a la derecha) o 0x18/0x1C (a la izquierda), por el bit 2 de la X (dos pasos); parado, la 0x00 o la 0x18
+L 0x45FC mappy_forma_08  Forma 0x08
+L 0x4600 mappy_forma_20  Forma 0x20
+L 0x4604 mappy_salta  En el aire: forma 0x0C o 0x10 por el bit 2 de la Y
+L 0x4613 mappy_pon_forma  La forma en 0xE701; en el estado 0x10, 10 puntos por turno; y el desplazamiento de la pantalla segun la X
+C 0x461D 0x0001 = 10 puntos (la puntuacion es BCD con un 0 detras)
+C 0x4623 la pantalla sigue a Mappy: con la X por debajo de 0x68, 0; por encima de 0x148, 0xE0; si no, X - 0x68
+B 0x464A ===== GORO, EL JEFE DE LOS GATOS (0xE720) =====
+L 0x464A pon_goro  Goro al empezar la ronda: activo, Y = 0x40, X = 0x16F, forma 0x24, color 6 (rojo oscuro), estado 0, mirando a la izquierda
+L 0x4686 mueve_goro  Goro en un turno: si anda por un piso y pasa por encima de un objeto robado distinto del ultimo, se esconde detras (estado 0x30); decide el sentido (hacia Mappy, o hacia el piso de 0xE732 si esta en la cama), las ondas y el choque con Mappy, y lo mueve
+C 0x468F 0xE056 = 1: el que se mueve es Goro
+C 0x4694 en la cama elastica (0x10/0x12)
+C 0x46A3 la casilla bajo sus pies
+C 0x46B3 0x80-0x9F: un objeto robado...
+C 0x46C3 ...distinto del de la vez anterior (0xE733)
+C 0x46C7 estado 0x30: escondido detras del objeto
+C 0x46D0 el sentido: 0xE730 = 0 derecha (1), si no izquierda (4)
+L 0x46E1 goro_cama  En la cama: sigue subiendo hasta el piso de 0xE732; alli sale hacia donde mira
+C 0x46FB 0: sin mando (sigue en la cama)
+C 0x4700 las ondas y el choque con Mappy
+C 0x4713 lo mueve; si cambia de piso (0xE058), el piso siguiente de la tabla 0x4738
+D 0x4738 0x4740 goro_pisos  Los pisos a los que sube Goro en la cama, por turno: 0x40, 0x60, 0x80, 0xA0, 0xA0, 0x80, 0x60, 0x40
+L 0x4740 goro_forma  La forma de Goro segun su estado (tabla 0x474F)
+D 0x474F 0x478B goro_formas_salto  Los saltos de 0x474E, uno por estado
+L 0x478B goro_anda  Andando: formas 0x24/0x28/0x2C/0x28 a la derecha y 0x40/0x44/0x48/0x44 a la izquierda (bits 2-3 de la X)
+L 0x47CC goro_forma_30  Forma 0x30
+L 0x47D0 goro_forma_4c  Forma 0x4C
+L 0x47D4 goro_salta  En el aire: 0x34 o 0x38 por el bit 2 de la Y
+L 0x47E3 goro_forma_3c  Forma 0x3C
+L 0x47E7 goro_forma_nada  Sin cambio de forma
+L 0x47E8 goro_pon_forma  La forma en 0xE721
+L 0x47EC goro_acaba  Goro mientras acaba la ronda: si lo arrastra una onda (0x24-0x28), se mueve; si no, solo las ondas
+B 0x4811 ===== EL GATO DE RESERVA (0xE740) =====
+L 0x4811 pon_gato_reserva  El gato de 0xE740, apagado: Y = 0xBF, X = 0x200, forma 0x78, color 2 (verde), estado 0x2C
+L 0x4840 mueve_gato_reserva  El gato de 0xE740 en un turno, si esta activo: como Goro pero hacia Mappy por la X; al cambiar de piso, el siguiente 0x20 mas arriba o abajo
+C 0x4849 0xE056 = 3
+L 0x48D5 gato_reserva_acaba  Mientras acaba la ronda, como 0x47EC
+B 0x48FA ===== LOS GATOS (0xE760) =====
+L 0x48FA pon_gatos  Los gatos de 0xE760, de 0x20 bytes: los 0xE052 - 2 primeros en las posiciones de 0x496F, los 2 ultimos apagados
+L 0x4928 pon_gato  Un gato en su sitio: Y y X de la tabla (IY), forma 0x50, color 9 (rojo claro), estado 0
+D 0x496F 0x497E gatos_sitios  Donde salen los gatos: (Y, X de 16 bits) = (0x40, 0x170), (0x80, 0xC0), (0xA0, 0x148), (0x40, 0x40), (0xA0, 0x100)
+L 0x497E pon_gato_apagado  Un gato apagado: Y = 0xBF, X = 0x200, estado 0x2C
+L 0x49BB mueve_gatos  Los 0xE052 gatos en un turno
+L 0x49D5 mueve_gato  Un gato: en el suelo, hacia Mappy (si 0xE0A7 se lo pide, recalcula hacia donde); en la cama, sube hasta el piso de +0x12 o hasta el de Mappy y sale hacia el
+C 0x49E5 0xE0A7: que los gatos miren otra vez hacia Mappy
+C 0x4A05 +0x10: 0 derecha, 1 izquierda
+L 0x4A16 gato_cama  En la cama elastica: con un piso de destino (+0x12), hasta pasarlo; si no, hasta la altura de Mappy
+L 0x4A65 ondas_gato  Si el gato no esta ya en una onda (0x24/0x26), lo prueba con las dos ondas (0xE500 y 0xE510)
+L 0x4A83 onda_choca  Una onda y un gato: a menos de 0x10 en Y y en X, el gato pasa al estado 0x24 (arrastrado) con la velocidad de la onda; la onda cuenta un gato mas y, si es Goro, lo apunta
+C 0x4AB3 0x24: arrastrado por la onda
+C 0x4AB7 la velocidad de la onda, para el gato
+C 0x4AC3 un gato mas en la onda
+C 0x4ACC Goro en la onda: puntos dobles
+L 0x4AD1 gato_choca_mappy  El choque con Mappy y el movimiento
+L 0x4AE0 choca_mappy  Un gato y Mappy a menos de 4 en Y y de 8 en X: si Mappy esta en el aire (estado 0x1E), el gato rebota (estado 0x1C, se da la vuelta); si no, Mappy atrapado (0xE03B)
+C 0x4AE7 Goro y los gatos solo atrapan andando (estado 2)
+C 0x4AF4 0x1E: Mappy rebotando en la cama
+C 0x4B2C el gato rebota y se da la vuelta
+C 0x4B39 atrapado
+L 0x4B3F gato_mueve  Lo mueve (0x5553); al cambiar de piso se fija el siguiente (0x20 mas arriba o abajo)
+D 0x4B97 0x4BD3 gato_formas_salto  Los saltos de 0x4B96 por estado
+L 0x4BD3 gato_anda  Andando: formas 0x50/0x54 a la derecha y 0x6C/0x70 a la izquierda (bit 2 de la X)
+L 0x4BF4 gato_forma_58  Forma 0x58
+L 0x4BF8 gato_forma_74  Forma 0x74
+L 0x4BFC gato_salta  En el aire: 0x5C o 0x60 por el bit 2 de la Y
+L 0x4C0B gato_forma_64  Forma 0x64
+L 0x4C0D gato_pon_forma  La forma en +1 y el color 9
+L 0x4C15 nada  Un `ret` suelto
+L 0x4C16 gatos_acaban  Los gatos mientras acaba la ronda: solo los que estan en una onda se mueven
+L 0x4C30 gato_acaba  Uno: en una onda (0x24-0x28) se mueve; si no, solo las ondas
+B 0x5553 ===== EL MOVIMIENTO (Mappy y gatos) =====
+L 0x5553 mueve  Mueve el objeto IX: suma la velocidad a la Y (+9/+0A) y a la X (+0B/+0C), las pone a cero y salta a su estado (+3, tabla 0x55AC); lo comparten Mappy (0xE056 = 0), Goro (1), los gatos (2) y el de 0xE740 (3)
+L 0x556B suma_vy  Y (+4/+5, 8.8) += velocidad vertical (+9/+0A)
+L 0x557E suma_vx  X (+6/+7/+8: fraccion y 16 bits) += velocidad horizontal (+0B/+0C, con signo)
+C 0x5594 el acarreo hacia la parte alta...
+C 0x5596 ...menos 1 si la velocidad era negativa
+L 0x559E mueve_estado  El salto por el estado (+3, par)
+D 0x55AC 0x55E8 estados_salto  Los 30 saltos de 0x55AB, por estado: 0 aterriza, 2 anda, 4/6 salta a la derecha, 8/0x0A a la izquierda, 0x0C/0x0E cae, 0x10/0x12 rebota en la cama, 0x14/0x16 sale a la derecha, 0x18/0x1A a la izquierda, 0x1C/0x1E empujado, 0x20/0x22 aturdido, 0x24-0x28 arrastrado y fuera, 0x2A-0x2E vuelve por arriba, 0x30/0x32 esperando, 0x34/0x36 parado y cae, 0x38/0x3A cae por la trampilla
+L 0x55E8 aterriza  Estado 0: la Y a un piso (multiplo de 0x20, redondeando) y a andar (estado 2); si es Mappy, 0xE0A6 = 1 (las camas vuelven a su color)
+L 0x5606 anda  Estado 2, andando: mira la casilla bajo los pies (Y + 0x14); sin suelo, salta hacia la cama; 5-8 y 9 son los botones de la campana (0xE521/0xE531, solo Mappy); 0x0A, la trampilla
+C 0x5618 0: sin suelo, a saltar
+C 0x561B 1-4: suelo normal
+C 0x562D 5-8: 0xE521; 9: 0xE531 (solo si pisa Mappy)
+C 0x5645 0x0A: la trampilla (estado 0x38)
+L 0x564C anda_sin_suelo  Sin suelo bajo los pies: a saltar, a la derecha (estado 4) o a la izquierda (8)
+L 0x5660 anda_delante  La casilla de delante (X + 0x10 a la derecha, X a la izquierda): libre, sigue; 1-6, pared; 0x60-0x63, puerta
+C 0x5681 1-6: pared
+C 0x568F con el bit 1, una puerta que cierra el paso como una pared
+C 0x5696 sin el bit 1: Mappy se para; un gato la busca en 0xE300 y la empuja (+0 = 1)
+L 0x56BF anda_pared  Pared: un gato se da la vuelta (+0x0D xor 5) y avisa (0xE058 = 1); Mappy se queda parado en ese sentido
+L 0x56D5 anda_quieto  Mappy contra la pared: se le quita el mando hacia ella
+L 0x56EA anda_paso  El paso: +0x0D bit 0 derecha, bit 2 izquierda; la velocidad de +0x1E con su signo en +0x0B/+0x0C y el sentido en +0x10
+L 0x571D salta  Estados 4/8: el salto desde el borde del piso hacia el hueco de la cama; el piso de salida queda en +0x12 (Goro); estado 6 o 0x0A
+L 0x5748 salta_paso  8 pasos de la tabla 0x577B (dY, dX); luego a caer (estado 0x0C)
+L 0x576C salto_paso  El paso +0x0F de la tabla 0x577B: E = dY, D = dX
+D 0x577B 0x5791 salto_tabla  Los 11 pasos del arco de salto (dY, dX): sube 2, 1, 1, 1, baja 0, 0, 1, 1, 1, 2, 2; dX siempre 2
+L 0x5791 cae  Estado 0x0C: a caer (0x0E)
+L 0x5797 cae_paso  Cayendo: la casilla bajo los pies (Y + 0x0A): un piso (1-3) mata a Mappy y deja de pie a un gato; una cama elastica (0xA0-0xDF) lo hace rebotar; si no, sigue cayendo con la velocidad de +0x1C
+C 0x57B5 0xA0-0xDF: una cama elastica (4 casillas)
+C 0x57CA la casilla de la izquierda de la cama...
+C 0x57D0 ...en la lista de 0xE400
+C 0x57EC la cama se mueve (+4 = 1) y el que cae queda en su centro
+C 0x5800 Mappy: 10 puntos y la cama se gasta un poco (+6); a la cuarta se rompe y Mappy sigue cayendo
+L 0x581E cae_al_piso  Contra un piso: Mappy atrapado (0xE03B); un gato aterriza
+L 0x5831 rebota  Estado 0x10: a subir rebotando (0x12), sin mando guardado
+L 0x583F rebota_paso  Subiendo: guarda el mando (+0x0E); con un techo (casilla 2 o 0x90-0xCB) o por encima de 0x18, vuelve a caer; en la altura de cada piso, sale hacia donde se le haya pedido
+C 0x5882 a la altura de un piso (Y con los bits 2-4 a cero) se mira el mando
+C 0x588B si no, sube: la velocidad de +0x1C en negativo
+L 0x589D rebota_sale  En un piso: a la derecha (estado 0x14) o a la izquierda (0x18); sin mando, sigue subiendo
+L 0x58C3 sale  Estados 0x14/0x18: el salto de la cama al piso (0x16 a la derecha, 0x1A a la izquierda)
+L 0x58DA sale_der  Hacia la derecha, 9 pasos de la tabla 0x577B; al cuarto, si delante hay pared (6), puerta o el borde (X 0x1A0), rebota y vuelve a la cama
+C 0x58F2 a los 9 pasos, en el piso (estado 0)
+L 0x5901 sale_der_choca  El paso 4: mira delante
+L 0x5945 sale_vuelve  Choca: vuelve a la cama, cayendo hacia la izquierda (estado 0x0A)
+L 0x595E sale_izq  Hacia la izquierda, igual; con la pared 5 o el borde (X < 0x10)
+L 0x5985 sale_llega  En el piso; si es el primer gato (0xE760), 0xE0A7 = 1: los gatos vuelven a mirar a Mappy
+L 0x599B sale_izq_choca  El paso 4 hacia la izquierda
+L 0x59F5 empujado  Estado 0x1C: una puerta lo empuja (0x1E), 4 pasos de 6 pixeles hacia +0x10
+L 0x5A0A empujado_paso  Un paso de la tabla 0x5A54; si se queda sin suelo, a saltar; tras el cuarto, a 0x5A58: Mappy aterriza y un gato se queda aturdido
+D 0x5A54 0x5A58 empujado_tabla  Los 4 pasos del empujon: 6 pixeles cada uno
+L 0x5A58 aturdido  Estado 0x20, y al acabar el empujon: Mappy y el de 0xE740 aterrizan; un gato se queda aturdido 0x40 turnos (0x22)
+L 0x5A6F aturdido_pon  0x40 turnos, guardando su color en +0x13
+L 0x5A7F aturdido_paso  Los ultimos 0x20 turnos parpadea (color 0 a ratos de 4); luego al estado 0
+L 0x5AA1 arrastrado  Estado 0x24: arrastrado por una onda (0x26) mientras haya alguna; luego fuera
+L 0x5AA7 arrastrado_paso  Con la velocidad de la onda (+0x15/+0x16)
+L 0x5AC6 fuera  Fuera de la pantalla (Y 0xBF, X 0x200) con una espera de 0xE057 turnos (cada uno 0x18 menos que el anterior): estado 0x2A
+L 0x5AE3 fuera_espera  Esperando
+L 0x5AF1 vuelve  Vuelve por el tejado: Y = 0x20, X = 0xD8, cayendo (estado 0x2E)
+L 0x5B0B vuelve_cae  Cae hasta una cama (estado 0x0E) o un piso
+L 0x5B40 vuelve_piso  En el piso, sentido al azar; Goro espera (0x30)
+L 0x5B5C goro_espera  Estado 0x30: Goro quieto 0x80 turnos (0x32), escondido detras del objeto
+L 0x5B6E goro_espera_paso  Cuenta atras
+L 0x5B7C parado  Estado 0x34: quieto 0x80 turnos (0x36) y luego a caer
+L 0x5B86 parado_paso  Cuenta atras
+L 0x5B95 trampilla  Estado 0x38: cae por la trampilla (0x3A)
+L 0x5B9B trampilla_paso  Cae hasta un piso: Mappy atrapado; Goro da 1000 puntos y un gato 300; y fuera (0x28)
+C 0x5BC3 Goro: 1000
+C 0x5BC9 un gato: 300
+L 0x5BDB borra_sprites  La copia de los sprites (0xE100, 32) fuera de la pantalla (Y 0xBF) y el +0 de los 11 objetos de 0xE700 con A
+B 0x5BFA ===== TAREA 3: LOS SPRITES (bloque 0xEF60) =====
+L 0x5BFA tarea3  En los cuadros pares: los 11 objetos a la copia de los sprites, y cede
+L 0x5C02 objetos_a_sprites  Cada objeto de 0xE700 (0xE051 = 11) a su sprite en 0xE100: la X en la pantalla es la X - el desplazamiento (0xE065) + 16; fuera de la ventana, o apagado, Y = 0xBF
+C 0x5C16 el borde izquierdo de la ventana: el desplazamiento - 8
+C 0x5C2B a 0xE0 o mas, fuera de la ventana
+C 0x5C35 la Y del sprite es una linea menos
+L 0x5C4A objeto_fuera  Apagado o fuera: Y = 0xBF
+L 0x5C5C pon_mansion  La mansion de la ronda en 0xE880 (64 x 24 casillas): el color del tejado (0x40, azul, en las rondas impares; 0x80, rojo, en las pares), los objetos robados en blanco, y las filas de la tabla 0x6D98
+C 0x5C5C el color del tejado en 0x0F9E-0x0F9F: azul oscuro (rondas impares) o rojo (pares)
+C 0x5C71 los 4 colores de los objetos robados (0x0F90): 0xE1
+C 0x5C7C la mansion de la ronda (una por cada dos rondas)
+C 0x5C92 2 filas vacias, 4 de tejado, y 4 pisos de 4 filas (la del suelo y 3 con las paredes de los lados), y el suelo de abajo dos veces
+L 0x5CDD fila_vacia  64 casillas a 0
+L 0x5CE6 fila_tejado  Una fila del tejado: 28 bytes, cada uno 2 casillas (0xF0 + su nibble) y 8 a 0
+L 0x5D06 fila_suelo  Una fila de suelo: 28 bytes, cada uno 2 casillas (su nibble) y 8 a 0
+L 0x5D1D fila_pared  Una fila entre dos suelos: la pared 5, 54 vacias, la pared 6 y 8 a 0
+B 0x5D34 ===== TAREA 4: LA PANTALLA (bloque 0xEF80) =====
+L 0x5D34 tarea4  En los cuadros impares: si se pide (0xE073), repinta la ventana de la mansion; y cede
+L 0x5D46 pinta_ventana  La ventana de 28 x 22 casillas de la mansion (desde la fila 2) en 0x0C42, por el desplazamiento (0xE065); la primera y la ultima columna visibles en 0xE068 y 0xE067
+C 0x5D59 0xE068: la columna del borde izquierdo
+C 0x5D5D 0xE067: la del derecho (27 mas)
+C 0x5D71 desde 0xE900 (la fila 2 de la mansion)
+C 0x5D75 en la pantalla desde la fila 2, columna 2
+L 0x5D95 pon_dificultad  La dificultad de la ronda (0xE0A4 = ronda - 1, de la 17 en adelante 0x10-0x17 en bucle): 5 gatos hasta la ronda 5, luego 6; las velocidades de los gatos, de Goro y de Mappy, y el tiempo hasta la prisa
+C 0x5DB4 Mappy: 0x200 andando, 0x280 en vertical
+C 0x5DC0 la velocidad de los gatos, de la tabla 0x5E2C; en vertical, 0x80 mas
+C 0x5DEE cada gato, 4 menos que el anterior
+C 0x5E00 Goro y el de 0xE740: 0x40 mas, y 0xC0 mas en vertical
+C 0x5E14 0xE03F = 0: sin prisa
+L 0x5E18 pon_tiempo  El tiempo hasta la prisa (0xE03D), de la tabla 0x5E5C
+D 0x5E2C 0x5E5C gatos_velocidad  La velocidad de los gatos por ronda (8.8): de 0x180 en la ronda 1 a 0x228
+D 0x5E5C 0x5E8C prisa_tiempo  El tiempo de cada ronda hasta la prisa, en turnos de la partida (2 cuadros): de 0x546 (45 s) en la 1 a 0x1C2
+L 0x5E8C cuenta_tiempo  El tiempo de la ronda: a 0x30 del final, el aviso (0xF001-0xF003); a cero, la prisa
+L 0x5EAD prisa  Se acaba el tiempo: la primera vez, fuera la musica, salen los 2 gatos de reserva y todos van 0x60 mas deprisa, y otro plazo; la segunda, sale el gato verde (0xE740)
+C 0x5EC5 los 2 ultimos gatos de 0xE760, activos
+C 0x5ED9 Goro y el de 0xE740, mas deprisa
+C 0x5EF0 y los gatos
+L 0x5F1C gato_verde  La segunda prisa: 0xE740 activo
+D 0x5F22 0x6000 relleno  222 bytes a 0xFF que no usa nadie
+B 0x6000 ===== LAS CAMPANAS (0xE820, 0xE840) =====
+L 0x6000 pon_campanas  En las rondas 5-6 (y cada 8 mas), dos campanas en el tejado (X 0x10 y 0x1A0), las que no se hayan usado (0xE04F); en las demas, ninguna
+L 0x6040 sin_campanas  Las dos apagadas
+L 0x6050 pon_campana  Una campana: forma 0x7C, color 0x0B (amarillo), Y = 0x20, quieta
+L 0x6065 mueve_campanas  Las dos campanas en un turno
+L 0x6074 mueve_campana  Si Mappy la toca, cae 3 pixeles por turno; los gatos que esten en una cama (0x0E/0x12) debajo se quedan aturdidos (estado 0x34): Goro da 1000 puntos y un gato 300; abajo, desaparece
+C 0x60A3 tocada: a caer
+C 0x60F7 el gato, al estado 0x34 (aturdido y luego cae)
+C 0x610A Goro: 1000
+C 0x6110 un gato: 300
+L 0x611F campana_fuera  En el suelo: apagada
+L 0x612C guarda_campanas  Las campanas que quedan, en 0xE04F (para la vida siguiente)
+B 0x6145 ===== LAS TRAMPILLAS (0xE520, 0xE530) =====
+L 0x6145 pon_trampillas  En las rondas 7-8 (y cada 8 mas), las dos trampillas que queden (0xE050): casillas 8 (la primera) y 9 (la segunda) en el suelo, en los sitios de 0x61C1 (segun la ronda sea par o impar)
+L 0x6191 pon_trampilla  Una: activa y sus dos casillas en el mapa
+D 0x61C1 0x61C9 trampillas_sitios  Las casillas de las trampillas en el mapa: la primera en 0xED06 (rondas impares) o 0xEC10 (pares); la segunda en 0xEB26 o 0xEC2E
+L 0x61C9 mueve_trampillas  Las dos trampillas
+L 0x61D8 mueve_trampilla  Pisada por Mappy (+1), cuenta 0x0C turnos y se abre (casillas 0x0A) 0x80 turnos; luego queda suelo normal (2) y se apaga
+C 0x6202 a 0x80: abierta
+C 0x620E a 0: suelo
+L 0x6222 guarda_trampillas  Las trampillas que quedan, en 0xE050
+B 0x72DC ===== TAREA 1: EL MANDO (bloque 0xEF20) =====
+L 0x72DC tarea1  En los cuadros pares: las 9 filas del teclado y el mando, con las dos lecturas anteriores, y de ahi las pulsaciones nuevas y el mando del juego (0xE70D); STOP para y sigue (0xE042)
+C 0x72DC desde las filas leidas en la interrupcion (0xE007-0xE010)
+C 0x72E2 10 grupos de 4 bytes desde 0xE011: el resultado, la lectura de ahora (a nivel alto), la anterior y la de antes
+C 0x72E7 a nivel alto: 1 = pulsada
+C 0x72F2 pulsacion nueva en las filas 0, 1, 5, 6, 7, 8 y en el mando
+L 0x731F pulsacion_nueva  Pulsada en esta lectura y en la anterior, y no en la de antes (dos lecturas seguidas: sin rebotes)
+L 0x732C mando_juego  0xE70D: bit 0 derecha, 1 arriba, 2 izquierda, 3 abajo (cursores o palanca, mientras esten pulsados), 4 espacio, Z o el boton A, 5 X o el boton B (solo al pulsar)
+C 0x732E los cursores (fila 8): derecha...
+C 0x7336 ...abajo...
+C 0x733B ...arriba...
+C 0x7340 ...e izquierda
+C 0x7345 el espacio, al pulsarlo
+C 0x734D Z (fila 5, bit 7), al pulsarlo
+C 0x7355 X (fila 5, bit 5)
+C 0x735B los botones del mando, al pulsarlos
+C 0x7361 y la palanca
+C 0x7381 STOP (fila 7, bit 4): la pausa
+L 0x7391 tarea1_cede  Cede y otra vez
+L 0x7397 parpadeos  En partida, cada 16 cuadros: SCORE se enciende y se apaga; con la puntuacion de 8 cifras (0xE0A5), CHAMPION en su lugar, tambien parpadeando
+D 0x73D4 0x73F2 txt_parpadeos  SCORE (patrones 0x2B-0x2F) y 5 espacios; CHAMPION y 8 espacios
+L 0x73F2 pon_visor  El puntero del visor de memoria a 0xE000: lo unico que queda en uso del visor de 0x73F9
+B 0x73F9 ===== EL VISOR DE MEMORIA (muerto) =====
+L 0x73F9 visor  MUERTO (nadie lo llama): un visor de la memoria para depurar. Cada dos cuadros mira F1-F5 y CODE, y si esta encendido (0xE06D) pinta la direccion y 16 bytes en hexadecimal arriba de la pantalla
+C 0x73FF fila 6, al pulsar: F3, F2, F1 y CODE
+C 0x740E fila 7: F4 y F5
+L 0x741A visor_f4  F4: la direccion 0x10 mas alla
+L 0x7424 visor_f3  F3: 0x10 mas aca
+L 0x742E visor_f2  F2: la cifra baja de la parte alta de la direccion, +1
+L 0x743F visor_f1  F1: la misma, -1
+L 0x7450 visor_f5  F5: la parte alta salta entre 0xE0 y 0xF0
+L 0x745B visor_code  CODE: el visor se enciende o se apaga
+L 0x7463 visor_pinta  Encendido: la direccion (4 cifras) y un asterisco si esta en pausa, en 0x0C41; los 16 bytes en dos filas, 0x0C46 y 0x0C66
+L 0x74D2 columna_10  MUERTO: la columna 30 de la pantalla (0x0C1E, 24 filas) con el patron 0x10
+L 0x74E3 tarea_parpadeo  MUERTO: una tarea que cada vez que le toca pone el color 0xF1 y luego 0x11 en 0x0F82
+L 0x74EB parpadeo  0xF1 y 0x11 en 0x0F82 (los patrones 0x10-0x17), con una pausa entre los dos
+B 0x74FF ===== UTILIDADES =====
+L 0x74FF azar  Un numero al azar: dos generadores, 0xE069 = 5 x + 1 y 0xE06A con realimentacion por los bits 5 y 7, sumados
+L 0x7521 niega_hl  HL = -HL
+L 0x7529 casilla  La casilla del mapa (0xE880) en la Y de A y la X de HL: HL = 0xE880 + (Y / 8) x 64 + X / 8, y A su contenido
+L 0x7543 casilla_pos  Al reves: de la direccion de una casilla en HL, A = su Y y HL = su X en pixeles
+L 0x7567 pon_texto  Un texto de HL (hasta 0xFF) a la VRAM en DE, por el bufer 0xE074
+L 0x7581 pon_relleno  MUERTO: como 0x7567 pero rellena con A tantas casillas como letras tenga el texto; cuenta con `inc d` en vez de `inc e`, asi que copiaria a 0xE074, 0xE174, 0xE274...
+L 0x759A pon_marcador  MP= y las vidas (0xE043, en el patron 0x2F + vidas) en 0x0C18; R= y la ronda en BCD sin el cero de delante en 0x0C38
+D 0x75D8 0x75DF txt_marcador  MP= y R=
+L 0x75DF bcd_a_texto  Un byte BCD a dos letras: B la cifra alta y C la baja, por la tabla 0x7600
+D 0x7600 0x7610 cifras  "0123456789ABCDEF"
+B 0x7610 ===== LA PUNTUACION =====
+L 0x7610 pon_record  El record a 20000 (0xE060 = 0x002000, en BCD con un cero detras) y la puntuacion a cero
+L 0x7623 empieza_puntos  La puntuacion a cero; vidas extra: hasta 0x1A (0xE059), la primera a 20000 (0xE05A) y luego cada 40000 (0xE05D); SCORE, el record y la puntuacion
+L 0x7676 suma_puntos  Suma HL a la puntuacion (BCD, en decenas: 0x0001 = 10 puntos); 0xE063 = 1 para repintarla; si llega a 8 cifras, 0xE0A5 = 1 (CHAMPION)
+L 0x76A1 pinta_puntos  Si cambio: la puntuacion en 0x0C23 (salvo con CHAMPION); si supera el record, tambien el record; y si pasa de la vida extra siguiente, una vida mas y la siguiente 40000 mas alla (hasta 0xE059)
+C 0x76B9 contra el record (0xE060-0xE062)
+C 0x76E6 vidas extra dadas: hasta 0xE059
+C 0x7703 la primera: la cuenta empieza en 0
+C 0x7713 una mas (sin pasar de 0xFF)
+C 0x771D la siguiente, 0xE05D mas
+C 0x773C una vida mas, el marcador y el sonido (0xF000)
+L 0x774F pinta_bcd  3 bytes BCD de HL a 6 letras, con los ceros de delante en blanco y un 0 detras (7 cifras), en la VRAM de DE
+B 0x7786 ===== VDP, SPRITES Y TECLADO =====
+L 0x7786 pon_vdp  R0-R7 con la tabla 0x7797
+D 0x7797 0x779F vdp_regs  R0-R7: 0x00, 0xC2, 0x03, 0x3E, 0x04, 0x1E, 0x02, 0x00 (SCREEN 1: nombres 0x0C00, colores 0x0F80, patrones 0x2000, sprites 0x0F00 y 0x1000, borde negro)
+L 0x779F sube_sprites  La tabla de sprites de 0xE100 a la VRAM 0x0F00, girando: el sprite 0 siempre primero y los demas empezando cada cuadro en otro (0xE064, de 1 a 0xE051 - 1), para que con mas de 4 en una linea parpadeen en vez de desaparecer
+C 0x77B1 el sprite 0 (Mappy), siempre el primero
+C 0x77BD desde el sprite 0xE064 hasta el final...
+C 0x77E9 ...y luego del 1 hasta el 0xE064
+L 0x77F8 lee_teclado  Las filas 0-8 del teclado (SNSMAT) a 0xE007 y el puerto de mandos 1 (R15 = 0x8F, RDPSG 14) a 0xE010
+B 0x7817 ===== EL SONIDO =====
+L 0x7817 pon_sonido  El sonido a cero (0xF000-0xF1AF), el mezclador del PSG a 0xB8 (tres tonos, sin ruido) y el ruido a 0; cuenta las voces de la tabla 0x7A41 (hasta 0xFFFF) en 0xF1AC: 13
+C 0x7824 R7 = 0xB8: tonos en A, B y C; sin ruido
+L 0x784F sonido_cuadro  Cada cuadro: la copia de los tres canales al PSG, la copia a cero de volumen, un paso de cada voz y el reparto de los canales
+L 0x7868 sonido_al_psg  Los tres canales de 0xF1A0 (tono bajo, tono alto, volumen) a R0/R1/R8, R2/R3/R9 y R4/R5/R10
+L 0x78AD sonido_calla  Los tres volumenes de la copia a cero: un canal que nadie use queda callado
+L 0x78B8 voz  Una voz (L = su numero): si se pide (0xF000 + voz, bit 0) y no suena ya (0xF100), o se pide con el bit 1 (desde el principio aunque suene), arranca con su puntero de 0x7A41; si suena, gasta la nota o lee la siguiente
+C 0x78BD bit 1: arranca aunque ya este sonando
+C 0x78C0 ya suena: la peticion se borra sin mas
+C 0x78CB suena (0xF100 + voz = 1)...
+C 0x78D0 ...desde el puntero de la tabla 0x7A41, en 0xF080/0xF0A0 + voz
+C 0x78EB y la duracion (0xF020) a 0: lee ya
+C 0x78F3 sin sonar, nada
+C 0x78FC la nota sigue: un cuadro menos y un paso de la envolvente
+L 0x7909 voz_lee  Lee la orden siguiente de la voz
+L 0x7912 voz_byte  El byte siguiente de la voz (puntero en 0xF080/0xF0A0 + voz) y el puntero un paso mas alla
+L 0x7925 voz_orden  0xF0-0xFF: ordenes; por debajo, una nota
+C 0x7929 0xFF: fin
+C 0x792D 0xFE n: la unidad de duracion
+C 0x7931 0xFD dd: la envolvente
+C 0x7935 0xFC dd: salta
+L 0x793A voz_tempo  0xFE n: la unidad de duracion de las notas (0xF120 + voz)
+L 0x7948 voz_envolvente  0xFD dd: la envolvente de volumen (0xF140/0xF160 + voz)
+L 0x7963 voz_fin  0xFF: la voz deja de sonar
+L 0x796B voz_salta  0xFC dd: sigue en dd
+L 0x797F voz_nota  Una nota: los bits 0-1 son la duracion (1-4 unidades de 0xF120); los bits 2-7, la nota de la tabla 0x7A71 (el doble de su valor); 0xEC-0xEF es un silencio (envolvente 0x7A6F)
+C 0x7980 la duracion: (bits 0-1 + 1) x la unidad, menos 1
+C 0x7992 0xEC: silencio
+C 0x7999 el tono de la tabla 0x7A71, el doble (una octava mas grave)
+C 0x79B6 la envolvente, desde su principio
+L 0x79CC voz_silencio  El silencio: la envolvente 0x7A6F (volumen 0)
+L 0x79DD voz_envolvente_paso  Un paso de la envolvente: 0x10 se queda en el ultimo volumen; 0x11 vuelve al principio; si no, es el volumen (0xF180 + voz)
+L 0x79FB envolvente_vuelve  0x11: al principio de la envolvente
+L 0x7A0A reparte_canales  Los tres canales del PSG para las tres primeras voces que suenen, por orden de numero: la voz mas baja manda
+L 0x7A27 voz_a_canal  Tono y volumen de una voz a la copia del canal (DE)
+D 0x7A41 0x7A5D voces  Las 13 voces (punteros) y 0xFFFF: 0 vida extra, 1-3 el aviso de la prisa (la 2 y la 3 son la misma), 4 ronda superada, 5 Mappy atrapado, 6 objeto cogido, 7 la onda, 8-9 la musica de la partida, 10-11 la de la prisa, 12 la cama elastica
+D 0x7A5D 0x7A71 envolventes  Envolventes de volumen: 0x7A5D 10 fijo; 0x7A5F 10, 10, 4, 4 en bucle; 0x7A64 10 fijo (no la pide ninguna voz); 0x7A66 9 fijo; 0x7A68 9, 9, 4, 4 en bucle; 0x7A6D 9 fijo; 0x7A6F 0 (el silencio)
+D 0x7A71 0x7ADF tonos  55 tonos del PSG, de 0x3F8 a la mitad: se usan al doble
+D 0x7ADF 0x7AF2 voz_0  Vida extra: 10 notas
+D 0x7AF2 0x7B06 voz_4  Ronda superada: 14 notas
+D 0x7B06 0x7B1E voz_5  Mappy atrapado: 12 notas
+D 0x7B1E 0x7B34 voz_6  Objeto cogido (y al encender): 16 notas que bajan
+D 0x7B34 0x7B62 voz_1  El aviso de la prisa, la sirena: 40 notas
+D 0x7B62 0x7B90 voz_2_3  El aviso de la prisa, las otras dos voces (las dos con este mismo puntero)
+D 0x7B90 0x7BBE voz_7  La onda: 40 notas
+D 0x7BBE 0x7BC3 voz_10  La musica de la prisa, voz 1: unidad 3 (en vez de 4) y salta a la de la partida
+D 0x7BC3 0x7DE1 voz_8  La musica de la partida, voz 1: 440 notas; acaba y la partida la vuelve a pedir
+D 0x7DE1 0x7DE6 voz_11  La musica de la prisa, voz 2: unidad 3 y salta a la de la partida
+D 0x7DE6 0x7FC6 voz_9  La musica de la partida, voz 2: 474 notas
+D 0x7FC6 0x7FD1 voz_12  La cama elastica: 5 notas que suben
+D 0x7FD1 0x8000 relleno_final  47 bytes a 0xFF hasta el final del cartucho
+B 0x4C4C ===== LAS PUERTAS (0xE300) =====
+L 0x4C4C pon_puertas  Las puertas de la ronda, de la tabla 0x7198 (una lista por ronda, en bucle cada 8), a 0xE300 (0x10 bytes cada una): si es de microondas (y no se ha gastado: 0xE04E), su sentido, su casilla y su posicion; luego las pinta
+C 0x4C61 0xE04E: las puertas de microondas que quedan, un bit cada una
+C 0x4C6B cada puerta, 4 bytes: microondas, sentido, casilla (2); 0xFF acaba
+C 0x4C72 sin su bit, ya no es de microondas
+C 0x4C8D Y de la casilla en +8, y la X de la bisagra en +9/+0A (8 o 0x18 a la izquierda, segun el sentido)
+C 0x4CA8 cerrada, quieta
+C 0x4CC6 cuantas: 0xE054
+L 0x4CCA pinta_puertas  Cada puerta con su dibujo de 3 x 3 casillas: normal o de microondas, a la izquierda o a la derecha
+C 0x4CFE la onda 0xE500 fuera de la pantalla (X 0x200)
+L 0x4D05 mueve_puertas  Las puertas en un turno: a la que se le pide (+0, Mappy 3, un gato 1) y no se mueve, empieza a moverse (5 pasos, +7); si es de microondas, suelta la onda y deja de serlo; las que se mueven, un paso y el golpe
+C 0x4D2B la de microondas: la onda (0x4F20)
+L 0x4D5F puerta_golpe  Una puerta que se mueve contra los 11 objetos: el que ande en su piso a menos de 0x18 de la bisagra sale empujado (estado 0x1C) hacia donde abre; si lo pidio Mappy (+1 = 3) y es un gato, 50 puntos
+C 0x4D8F empujado (0x1C), hacia donde abre la puerta
+C 0x4DA3 el primero (Mappy) no da puntos
+C 0x4DA9 50 puntos
+L 0x4DB9 puerta_paso  Un paso del giro (+7 cuenta de 5 a 0): cerrada que abre, a 4 medio abierta, a 2 casi y a 0 abierta; al acabar cambia de estado (+6)
+L 0x4DE7 puerta_cierra  Abierta que se cierra: a 4 medio, a 0 cerrada (la prueba del 8 nunca acierta: la cuenta empieza en 5)
+L 0x4E07 puerta_abierta  Acabada: el dibujo de abierta o de cerrada
+L 0x4E15 puerta_medio  El dibujo de medio abrir
+L 0x4E23 puerta_casi  El de casi abierta (o casi cerrada)
+L 0x4E31 puerta_fin  El de cerrada o abierta del todo
+L 0x4E3F dibujo_microondas_der  El dibujo de la puerta de microondas que abre a la derecha (0x4E9C)
+L 0x4E44 dibujo_cerrada_der  Cerrada, a la derecha (0x4EAE)
+L 0x4E49 dibujo_medio_der  Medio abierta (0x4EB7)
+L 0x4E4E dibujo_casi_der  Casi abierta (0x4EC0)
+L 0x4E53 dibujo_abierta_der  Abierta (0x4EC9)
+L 0x4E56 dibujo_der  Desde la fila de encima de la casilla de la puerta (- 0x40), hacia la derecha
+L 0x4E64 dibujo_microondas_izq  La de microondas que abre a la izquierda (0x4EA5)
+L 0x4E69 dibujo_cerrada_izq  Cerrada, a la izquierda (0x4ED2)
+L 0x4E6E dibujo_medio_izq  Medio abierta (0x4EDB)
+L 0x4E73 dibujo_casi_izq  Casi abierta (0x4EE4)
+L 0x4E78 dibujo_abierta_izq  Abierta (0x4EED)
+L 0x4E7B dibujo_izq  Desde la fila de encima y dos casillas a la izquierda (- 0x42)
+L 0x4E87 pinta_dibujo  3 filas de 3 casillas de HL al mapa en DE
+D 0x4E9C 0x4EF6 puertas_dibujos  10 dibujos de puerta de 3 x 3 casillas: las dos de microondas (derecha, izquierda), y las normales a la derecha (cerrada, medio, casi, abierta) y a la izquierda
+L 0x4EF6 guarda_puertas  Las puertas que siguen siendo de microondas, en 0xE04E (para la vida siguiente)
+B 0x4F20 ===== LA ONDA (0xE500, 0xE510) =====
+L 0x4F20 suelta_onda  La puerta de microondas suelta su onda en la primera libre (0xE500 o 0xE510): su casilla y lo que habia debajo, su posicion, y la velocidad 0x280 hacia donde abre la puerta
+C 0x4F6B 2,5 pixeles por turno
+L 0x4F85 mueve_ondas  Las dos ondas en un turno
+L 0x4F9F mueve_onda  La onda avanza: suena (0xF007), devuelve las casillas que tapaba, se mueve, cambia el color de su patron (0x0F9D) y se pinta (casillas 0xE8/0xE9 a la derecha, 0xEA/0xEB a la izquierda); al salir de la pantalla se apaga
+C 0x4FAB si sigue pintada (0xE8 o mas), lo de debajo vuelve
+C 0x4FBB X += velocidad
+C 0x4FDB el color cambia 0x10 cada turno (sin el 0): el parpadeo de la onda
+C 0x4FEE la casilla nueva y lo que hay debajo
+L 0x503F onda_fuera  La onda sale por el borde: sin sonido, apagada, X 0x200; la espera de los gatos a 0xA0 y los puntos
+L 0x505C onda_puntos  Borra la cuenta de puntos anterior si queda, y suma los de esta onda
+L 0x5087 onda_suma  Los puntos por los gatos que se llevo (tabla 0x50A5); con Goro dentro, otra vez (el doble)
+D 0x50A5 0x50B9 onda_puntos_tabla  Los puntos de la onda por gatos (en decenas): 0, 400, 800, 1200, 1600, 2000, 3000, 4000, 5000, 6000
+L 0x50B9 onda_cartel  Si se llevo alguno: el cartel con los puntos (tabla 0x517D, 3 casillas) y con Goro "x2" (5 casillas), sobre la casilla de la puerta; el objeto 0xE540 lo mueve
+L 0x5102 mueve_cartel  El cartel de puntos: cada 4 cuadros se corre una casilla hacia donde iba la onda, devolviendo lo que tapaba; al borde de la pantalla, fuera
+L 0x515E pinta_cartel  Guarda lo que hay en el mapa (0xE548) y pone el cartel (0xE543)
+L 0x5178 cartel_fuera  Apagado
+D 0x517D 0x51A5 onda_carteles  Los carteles, 4 bytes por cuenta de gatos: " 0: ", " 4: ", " 8: ", "12: ", "16: ", "20: ", "30: ", "40: ", "50: ", "60: " (":" es el patron de "00")
+B 0x51A5 ===== LOS OBJETOS ROBADOS (0xE200) =====
+L 0x51A5 pon_objetos  Los 8 objetos robados de la tabla 0x523F (los que queden: 0xE04D) a 0xE200, y su dibujo de 2 x 2 en el mapa
+C 0x51A5 0xE06F: la racha de parejas; 0xE070: el ultimo cogido (4 = ninguno)
+C 0x51C3 sin su bit, ya cogido
+L 0x5202 pinta_objetos  Cada objeto que quede: sus 4 casillas de la tabla 0x5258
+D 0x523F 0x5258 objetos_sitios  Los 8 objetos (clase y casilla del mapa): dos de cada clase 0-3, y 0xFF
+D 0x5258 0x5268 objetos_dibujos  Las 4 casillas de cada clase: 0x80-0x83, 0x88-0x8B, 0x90-0x93, 0x98-0x9B
+L 0x5268 mueve_objetos  Cada 8 cuadros, la clase del ultimo objeto cogido parpadea (color 0x11 o 0xE1: la pareja que da el doble); cobra los que pise Mappy; si no queda ninguno, ronda acabada (0xE03C)
+C 0x5270 un cuadro de cada 16, los 4 colores normales
+C 0x5282 el otro, el del ultimo cogido a 0x11
+C 0x52A3 cogido: fuera de la lista, y su cartel 0x40 turnos
+C 0x52B3 el sonido (0xF006)
+C 0x52B8 Goro escondido detras de este objeto (estado 0x32, en su casilla): 1000 de mas
+C 0x52EA de la misma clase que el anterior: la racha +1 (el bit 7 dice que acaba de crecer)
+C 0x5302 el cartel con los puntos
+C 0x5305 los puntos de la clase (tabla 0x5371) tantas veces como diga la racha + 1
+C 0x5335 Goro: 1000
+C 0x533B el cartel se borra a los 0x40 turnos
+C 0x535B si no queda ninguno, ronda superada
+L 0x538B objeto_cartel  El cartel del objeto en su sitio: si estaba Goro, "1000" (patrones 0x3F y 0x3A) encima; los puntos de la clase y la racha (x2...x5) de la tabla 0x5381
+D 0x5371 0x538B objetos_puntos  Los puntos de cada clase (en decenas: 200, 300, 400, 500), sus carteles ("2:", "3:", "4:", "5:") y los de la racha ("  ", "x2", "x3", "x4", "x5"; "<" es el patron de "x")
+L 0x53DE objeto_borra_cartel  Las 6 casillas del cartel a 0
+L 0x5400 guarda_objetos  Los objetos que quedan, en 0xE04D (para la vida siguiente)
+B 0x542A ===== LAS CAMAS ELASTICAS (0xE400) =====
+L 0x542A pon_camas  Las camas de la ronda, de la tabla 0x7278 (casillas, hasta 0xFFFF), a 0xE400, y su dibujo (4 casillas 0xA0-0xA3)
+L 0x54A4 mueve_camas  Si Mappy ha pisado un piso (0xE0A6), las camas gastadas (1-3) vuelven a nuevas; luego cada cama que se mueva, un paso
+C 0x54C3 se mueven una vez (+4 = 2) para recuperar el color
+C 0x54E2 alguien cae en ella: 0x0D pasos y el sonido (0xF00C, con el bit 1 para que vuelva a empezar)
+C 0x54ED vuelta al color: 1 paso
+L 0x550C cama_paso  Cada 4 turnos, un dibujo: hundida (0xA4), estirada (0xA8) y normal (0xA0); el color segun lo gastada (+6: 0xA0, 0xB0, 0xC0, 0xD0); rota (4), 0xE0
+B 0x6239 ===== LOS GRAFICOS =====
+L 0x6239 pon_letras_titulo  Las letras de la presentacion (tabla de patrones 0x2800): el blanco, A-Z y "!" en 0x2808 (patrones 0x01-0x1B), otro blanco, HI-SCORE (0x28-0x2F) montado con las letras, las cifras y letras (0x30-0x5A), el logotipo (0x60-0x9E) y la marca namcot (0xA0-0xA7)
+C 0x6239 el patron 0x00, en blanco
+C 0x6251 el 0x20 (el espacio)
+L 0x6266 hiscore_titulo  Los 8 patrones de HI-SCORE, letra a letra desde la tabla de punteros 0x62A9
+D 0x62A9 0x62B9 hiscore_letras  Los 8 punteros a las letras de HI-SCORE dentro de las de 0x66D8: H, I, -, S, C, O, R, E
+L 0x62B9 pon_colores_titulo  Los colores de la presentacion (0x0FC0)
+D 0x62C6 0x62DB colores_titulo  21 colores de la presentacion, uno por cada 8 patrones: las letras de 0x01-0x1F en azul celeste (0x71), HI-SCORE en rojo (0x91), cifras y letras en gris (0xE1), el logotipo en azul (0x51) y la marca namcot en rojo (0x91)
+L 0x62DB pon_patrones  Los patrones del juego (0x2000): suelos y paredes, las trampillas, los muebles de las puertas, los objetos robados, las camas en sus cuatro colores, la cama rota, la onda, el tejado, el espacio, HI-SCORE y las letras
+C 0x62DB 0x00-0x06: el vacio, el suelo de abajo, el suelo, la escuadra, un blanco y las paredes
+C 0x62E7 0x08-0x0A: la trampilla (cerrada y abierta)
+C 0x62F3 0x60-0x75: las puertas
+C 0x62FF 0x80-0x83: la primera clase de objeto
+C 0x630B 0x88-0x8B: la segunda
+C 0x6317 0x90-0x93: la tercera
+C 0x6323 0x98-0x9B: la cuarta
+C 0x632F la cama elastica (12 patrones) cuatro veces: 0xA0, 0xB0, 0xC0 y 0xD0, que se pintan de un color cada una
+C 0x635F 0xE0-0xE3: la cama rota
+C 0x636B 0xE8-0xEB: la onda
+C 0x6377 0xF0-0xFF: el tejado
+C 0x6383 0x20: el espacio
+C 0x638F 0x28-0x2F: HI-SCORE, letra a letra
+C 0x63B6 0x30-0x5A: cifras, signos y letras
+L 0x6398 hiscore_juego  Los 8 patrones de HI-SCORE en la tabla del juego
+L 0x63C3 pon_colores  Los colores del juego (0x0F80)
+D 0x63D0 0x63F0 colores_juego  32 colores del juego, uno por cada 8 patrones (los de los objetos y el tejado los cambia la partida)
+D 0x63F0 0x6428 pat_suelos  Patrones 0x00-0x06: el vacio, el suelo de abajo (con agujeros), el suelo, la escuadra de debajo del suelo, el 0x04 en blanco y las dos paredes
+D 0x6428 0x6440 pat_trampilla  Patrones 0x08-0x0A: la trampilla (dos casillas, en gris) y la trampilla abierta (vacia)
+D 0x6440 0x64C0 pat_tejado  Patrones 0xF0-0xFF: el tejado, sus ventanas y la puerta del desvan
+D 0x64C0 0x6520 pat_cama  Patrones de la cama elastica: tensa (0xA0-0xA3), hundida (0xA4-0xA7) y estirada (0xA8-0xAB)
+D 0x6520 0x6540 pat_cama_rota  Patrones 0xE0-0xE3: la cama rota
+D 0x6540 0x65F0 pat_puertas  Patrones 0x60-0x75: las puertas, de canto y abiertas, y las de microondas
+D 0x65F0 0x6610 pat_objeto_0  Patrones 0x80-0x83: el radiocasete
+D 0x6610 0x6630 pat_objeto_1  Patrones 0x88-0x8B: el televisor
+D 0x6630 0x6650 pat_objeto_2  Patrones 0x90-0x93: el ordenador
+D 0x6650 0x6670 pat_objeto_3  Patrones 0x98-0x9B: la caja fuerte
+D 0x6670 0x6690 pat_onda  Patrones 0xE8-0xEB: la onda del microondas
+D 0x6690 0x6698 pat_blanco  Un patron en blanco (el 0x00 y el 0x20 de las dos tablas)
+D 0x6698 0x66D8 pat_namcot  Patrones 0xA0-0xA7 de la presentacion: la marca namcot
+D 0x66D8 0x6830 pat_letras  Patrones 0x30-0x5A: las cifras, "00" (0x3A), "-", "x" (0x3C), "=", ".", "10" (0x3F), el copyright, las letras y "!"; la presentacion copia las letras tambien a 0x01-0x1B
+D 0x6830 0x6A28 pat_logotipo  Patrones 0x60-0x9E de la presentacion: el logotipo MAPPY
+L 0x6A28 pon_sprites  Los patrones de los sprites (0x1000): Mappy, Goro y los gatos tal cual (mirando a la derecha) y en espejo (a la izquierda), la cara verde y la campana
+C 0x6A28 Mappy: 6 sprites (0x00-0x14)
+C 0x6A34 y los 3 primeros en espejo (0x18-0x20): hacia la izquierda
+C 0x6A40 Goro: 7 (0x24-0x3C)
+C 0x6A4C y 4 en espejo (0x40-0x4C)
+C 0x6A58 los gatos: 6 (0x50-0x64)
+C 0x6A64 y 3 en espejo (0x6C-0x74)
+C 0x6A70 la cara verde (0x78)
+C 0x6A7C la campana (0x7C)
+L 0x6A89 sprites_espejo  BC / 32 sprites de HL en espejo a la VRAM en DE: cada mitad de 16 columnas da la vuelta y cambia de lado
+C 0x6A89 BC x 8: B = cuantos sprites de 32 bytes
+C 0x6A97 la mitad derecha da la vuelta y va a la izquierda (0xE074)...
+C 0x6AA1 ...y la izquierda a la derecha (0xE084)
+L 0x6AC6 espejo_16  16 bytes con los bits al reves (de HL a DE)
+D 0x6AD8 0x6B98 spr_mappy  Mappy, 6 sprites de 16x16: andando (2), saltando, en el aire (2) y atrapado
+D 0x6B98 0x6C78 spr_goro  Goro, 7 sprites
+D 0x6C78 0x6D38 spr_gatos  Los gatos, 6 sprites
+D 0x6D38 0x6D58 spr_gato_tumbado  SIN USO: un gato tumbado. Ninguna de las cargas de 0x6A28 llega aqui (0x6C78 + 0xC0 = 0x6D38 y la siguiente empieza en 0x6D58) y no hay ningun puntero a esta zona
+D 0x6D58 0x6D78 spr_cara  La cara verde que sale con la segunda prisa (0xE740)
+D 0x6D78 0x6D98 spr_campana  La campana
+D 0x6D98 0x6DA8 mansiones  Los punteros a las mansiones de las rondas 1-8 (dos rondas seguidas comparten mansion): 0x6DA8, 0x6EA4, 0x6FA0 y 0x709C
+D 0x6DA8 0x6EA4 mansion_1  La mansion de las rondas 1-2: 9 filas de 28 bytes (4 de tejado y 5 de suelo), cada byte dos casillas
+D 0x6EA4 0x6FA0 mansion_2  La de las rondas 3-4
+D 0x6FA0 0x709C mansion_3  La de las rondas 5-6
+D 0x709C 0x7198 mansion_4  La de las rondas 7-8
+D 0x7198 0x71A8 puertas_rondas  Los punteros a las puertas de cada ronda (1-8)
+D 0x71A8 0x7278 puertas_listas  Las puertas de cada ronda, 4 bytes por puerta (microondas, sentido, casilla) y 0xFF: 6, 8, 6, 6, 6, 4, 7 y 7 puertas
+D 0x7278 0x7288 camas_rondas  Los punteros a las camas elasticas de cada ronda (las 3-4 y las 5-6 comparten lista)
+D 0x7288 0x72DC camas_listas  Las camas de cada ronda (casillas) y 0xFFFF: 4, 6, 6, 5, 7 y 8 camas
+C 0x401E el salto a la rutina del cuadro...
+C 0x4021 ...en H.KEYI: el `jp`...
+C 0x4024 ...y su destino
+C 0x4028 desde 0xE000...
+C 0x402C ...copiando cada byte en el siguiente...
+C 0x402F ...4 KB
+C 0x4050 par o impar
+C 0x4052 impar: la lista corta
+C 0x4057 a la primera tarea de la lista
+C 0x405C a la primera tarea de la lista
+C 0x4061 HL = SP: donde se ha quedado la tarea
+C 0x4062 a DE
+C 0x4066 guardada en su bloque: byte bajo...
+C 0x4068 ...y alto
+C 0x406C el siguiente puesto de la lista (2 bytes mas)
+C 0x4072 acarreo a la parte alta
+C 0x4076 el bloque de la tarea, de la lista
+C 0x4079 a HL
+C 0x407A 0xFFFF acaba la lista: mira el byte bajo...
+C 0x407F ...y el alto
+C 0x4082 lista acabada: el turno siguiente
+C 0x408A el byte alto de la pila guardada
+C 0x408B HL = la pila
+C 0x408D a donde cedio la tarea
+C 0x40A1 WRTVDP
+C 0x40AF WRTVDP
+C 0x40B5 un cuadro mas
+C 0x40C8 el resto del cuadro, parado en la tarea 0
+C 0x40CD el primer bloque
+C 0x40D0 5 tareas
+C 0x40D3 la pila, 0x1E mas alla del principio del bloque...
+C 0x40D5 ...en los dos primeros bytes del bloque
+C 0x40D8 alli...
+C 0x40DA ...la direccion de arranque, byte bajo...
+C 0x40DE ...y alto: el primer `ret` de la tarea la saca
+C 0x40E0 el bloque siguiente (0x20 mas: L ha pasado de +0x1F)
+C 0x40E1 las 5
+C 0x40F1 para siempre
+C 0x40F5 0xF006: la voz 6
+C 0x4100 R4...
+C 0x4102 ...WRTVDP
+C 0x4107 R3...
+C 0x4109 ...WRTVDP
+C 0x410D 0xE06E = 0: no se pinta SCORE ni CHAMPION
+C 0x4116 espacio, Z o boton A (bit 4), X o boton B (bit 5)
+C 0x4118 pulsado: a jugar
+C 0x411A otro turno
+C 0x4122 R4...
+C 0x4124 ...WRTVDP
+C 0x4129 R3...
+C 0x412B ...WRTVDP
+C 0x412F la tabla de nombres...
+C 0x4132 ...768 casillas...
+C 0x4135 ...FILVRM
+C 0x413A 0xE06E = 1: SCORE parpadea
+C 0x413F 0xE043: las vidas
+C 0x4144 0xE044: la ronda en binario
+C 0x4147 0xE045: en BCD, para el marcador
+C 0x414C 0xE051: los 11 objetos con sprite (Mappy, Goro, la cara, 6 gatos y las 2 campanas)
+C 0x4151 los objetos robados que quedan: todos
+C 0x4154 las puertas de microondas: todas
+C 0x4157 las campanas: todas
+C 0x415A las trampillas: todas
+C 0x415E Mappy sin atrapar
+C 0x4161 la ronda sin acabar
+C 0x4164 sin pausa
+C 0x416D la mansion de la ronda
+C 0x4170 los objetos robados
+C 0x4173 velocidades y tiempo
+C 0x4176 las puertas
+C 0x4179 las camas elasticas
+C 0x417C Mappy
+C 0x417F Goro
+C 0x4182 el de 0xE740
+C 0x4185 los gatos
+C 0x4188 las campanas
+C 0x418B las trampillas
+C 0x418E vidas y ronda en el marcador
+C 0x4191 el tiempo, un turno
+C 0x4194 Mappy, para que tenga su forma; OJO: en la ronda 1, 0xE70D aun guarda la tecla que empezo la partida y Mappy abre la puerta que tiene delante
+C 0x4197 las campanas
+C 0x419A los objetos
+C 0x419D las puertas
+C 0x41A0 las ondas
+C 0x41A3 las camas
+C 0x41A6 la puntuacion
+C 0x41AB 0xE073 = 1: que la tarea 4 pinte la pantalla
+C 0x41B1 los turnos de espera
+C 0x41B4 a esperar
+C 0x41B9 las dos voces de la musica
+C 0x41BC (la 8 y la 9)
+C 0x41BF y sus marcas de sonando a 0: empiezan de cero
+C 0x41C9 0xE042: en pausa
+C 0x41CA sin pausa: a jugar
+C 0x41CD en pausa: la musica calla...
+C 0x41D0 ...y nada se mueve
+C 0x41D6 0xE03F: ya hay prisa
+C 0x41D7 con prisa, la otra musica
+C 0x41D9 la musica normal: se vuelve a pedir cada turno...
+C 0x41DB ...y, como la peticion sin el bit 1 no corta la que suena,...
+C 0x41DE ...al acabar empieza otra vez: el bucle de la musica
+C 0x41E1 sigue
+C 0x41E4 con prisa: las voces 10 y 11
+C 0x41E6 la musica de la prisa
+C 0x41E9 (la misma melodia mas deprisa)
+C 0x41EC 0xE073 = 1: repintar la pantalla
+C 0x41F2 Mappy
+C 0x41F5 Goro
+C 0x41F8 la cara verde
+C 0x41FB los gatos
+C 0x41FE las campanas
+C 0x4201 los objetos robados
+C 0x4204 las puertas
+C 0x4207 las ondas
+C 0x420A el cartel de puntos de la onda
+C 0x420D las trampillas
+C 0x4210 las camas elasticas
+C 0x4213 la puntuacion
+C 0x4219 ronda acabada?
+C 0x421A si: a la siguiente
+C 0x421C Mappy atrapado?
+C 0x4220 si: una vida menos
+C 0x4223 ni una cosa ni otra: otro turno
+C 0x4226 a por el
+C 0x422A las dos marcas a cero
+C 0x4230 que acabe lo que se mueve
+C 0x4233 la ronda siguiente
+C 0x4239 un turno
+C 0x423C repintar la pantalla
+C 0x4241 Goro
+C 0x4244 los gatos
+C 0x4247 la cara verde
+C 0x424A las ondas
+C 0x424D el cartel
+C 0x4250 la puntuacion
+C 0x4256 la primera onda
+C 0x4259 la segunda
+C 0x425F el cartel de puntos
+C 0x4263 ninguna: acabado
+C 0x4264 otro turno...
+C 0x4267 ...y otra vuelta
+C 0x426D la ronda en binario, +1
+C 0x4271 y en BCD...
+C 0x4276 ...con su ajuste decimal
+C 0x427A todo vuelve: objetos, puertas de microondas, campanas y trampillas
+C 0x428B 0x10 turnos
+C 0x428E de espera
+C 0x4293 la voz 4: ronda superada
+C 0x4299 0x30 turnos
+C 0x429C de espera
+C 0x429F y la ronda
+C 0x42A3 la marca a cero
+C 0x42A8 0xE701: la forma de Mappy
+C 0x42AB que acabe lo que se mueve
+C 0x42B1 una vida...
+C 0x42B2 ...menos
+C 0x42B5 los objetos que quedan...
+C 0x42B8 ...las puertas de microondas...
+C 0x42BB ...las campanas...
+C 0x42BE ...y las trampillas se guardan para la vida siguiente
+C 0x42C1 0x10 turnos
+C 0x42C7 de espera
+C 0x42CC la voz 5: Mappy atrapado
+C 0x42CF 0x50 turnos
+C 0x42D5 de espera
+C 0x42DB quedan vidas?
+C 0x42DC no: fin de la partida
+C 0x42DE si: el marcador...
+C 0x42E1 ...y la ronda otra vez, con lo que quedaba
+C 0x42E7 0x60 turnos
+C 0x42ED de espera
+C 0x42F0 al volver Z siempre esta puesto (HL = 0): a la presentacion
+C 0x42F6 un turno menos
+C 0x42FB a cero?
+C 0x42FC si: vuelve con Z
+C 0x42FD no: cede
+C 0x4300 y otra vez
+C 0x4305 la fila de encima
+C 0x430B GAME OVER
+C 0x430E en la fila 12
+C 0x4314 la fila de debajo
+C 0x4337 la voz 8...
+C 0x433A ...y su marca de sonando
+C 0x433D la 9
+C 0x4343 la 10
+C 0x4349 la 11
+C 0x4351 la tabla de nombres...
+C 0x4357 ...a cero (FILVRM)
+C 0x435D SCORE, en la fila 1
+C 0x4366 HI-SCORE
+C 0x436F el record, en la fila 2
+C 0x4378 la puntuacion
+C 0x4381 la primera fila del logotipo, columna 5 de la fila 5
+C 0x4384 21 casillas
+C 0x4387 LDIRVM
+C 0x438A la segunda
+C 0x4396 la tercera
+C 0x43A2 la cuarta
+C 0x43AE y los textos
+C 0x4405 PUSH SPACE KEY, fila 11
+C 0x440B la marca namcot...
+C 0x440E ...fila 15
+C 0x4414 el copyright...
+C 0x4417 ...fila 19
+C 0x441D ALL RIGHTS RESERVED...
+C 0x4420 ...fila 21
+C 0x4475 activo
+C 0x447A Y
+C 0x4480 X
+C 0x4484 las fracciones de la Y...
+C 0x4487 ...y de la X
+C 0x448D velocidad vertical...
+C 0x4490 ...y horizontal, a cero
+C 0x4495 el color
+C 0x449A el estado
+C 0x449F el sentido
+C 0x44A8 0xE056: quien se mueve
+C 0x44AB mover
+C 0x44B1 andando?
+C 0x44B3 si no, ni objetos ni puertas
+C 0x44B9 los pies: Y + 4...
+C 0x44BB ...y el centro: X + 8
+C 0x44C2 la casilla
+C 0x44C7 por debajo de 0x80: no es un objeto
+C 0x44CA 0xA0 o mas: tampoco
+C 0x44D1 la mitad izquierda: ya esta
+C 0x44D3 la derecha: una casilla atras
+C 0x44D8 0x10 bytes por objeto
+C 0x44DB cuantos hay
+C 0x44DF su casilla, byte bajo...
+C 0x44E5 ...y alto
+C 0x44E9 es este
+C 0x44EC el siguiente
+C 0x44F0 no esta en la lista: nada
+C 0x44F3 +4 = 1: cogido
+C 0x44F9 espacio o boton
+C 0x44FB sin pulsar: nada
+C 0x44FE la casilla de Mappy otra vez
+C 0x450A HL = su direccion en el mapa
+C 0x4510 0xE710: hacia donde mira
+C 0x4511 a la izquierda
+C 0x4514 la columna de Mappy (0-63)...
+C 0x4517 ...hasta el borde derecho de la pantalla
+C 0x451C B = cuantas casillas mirar
+C 0x451E por debajo de 0x60, no...
+C 0x4522 ...0x60-0x65: una puerta
+C 0x4526 la casilla siguiente a la derecha
+C 0x4529 sin puerta a la vista: nada
+C 0x452F C = la columna del borde izquierdo
+C 0x4533 cuantas hasta el
+C 0x4536 la casilla
+C 0x453F la siguiente a la izquierda
+C 0x4542 sin puerta: nada
+C 0x4549 las puertas de la lista...
+C 0x454D ...con su casilla: byte bajo...
+C 0x4553 ...y alto
+C 0x4557 esta
+C 0x4559 la siguiente puerta
+C 0x4560 no es de la lista (la otra hoja de una puerta): nada
+C 0x4567 y sigue
+C 0x456D estado 0x0E: cayendo
+C 0x4574 hasta 0xB0
+C 0x457A atrapado
+C 0x4581 el estado como indice (es par)
+C 0x4584 en la tabla de saltos
+C 0x4588 el puntero...
+C 0x458A ...a HL...
+C 0x458C ...y alla
+C 0x45CC 0xE709-0xE70C: velocidades; si no hay ninguna, esta parado
+C 0x45CE el sentido
+C 0x45D1 se mueve: forma segun la X
+C 0x45D3 parado: mirando a la derecha...
+C 0x45D6 ...la forma 0x00
+C 0x45DA ...a la izquierda, la 0x18
+C 0x45DF la X: el bit 2 cambia cada 4 pixeles
+C 0x45E2 a la izquierda
+C 0x45E4 a la derecha: un paso...
+C 0x45E8 0x00
+C 0x45EC 0x04
+C 0x45F0 a la izquierda...
+C 0x45F4 0x18
+C 0x45F8 0x1C
+C 0x4607 el bit 2 de la Y
+C 0x460B 0x0C
+C 0x460F 0x10
+C 0x4616 el estado
+C 0x4619 0x10: cae en la cama
+C 0x4620 10 puntos
+C 0x4626 la parte alta de la X
+C 0x4628 la baja
+C 0x4629 X de 0x100 o mas
+C 0x462B por debajo de 0x68: la pantalla al principio
+C 0x4631 a 0x148 o mas: al final
+C 0x4635 si no, la X - 0x68: Mappy en el centro
+C 0x463E el final: 0xE0
+C 0x4643 el principio: 0
+C 0x4646 0xE065: el desplazamiento de la pantalla
+C 0x464C activo
+C 0x4651 Y
+C 0x4657 X
+C 0x465B las fracciones de la Y...
+C 0x465E ...y de la X
+C 0x4664 velocidades a cero
+C 0x466C la forma
+C 0x4671 el color
+C 0x4676 el estado
+C 0x467A el turno de la tabla de pisos
+C 0x467D el piso de la cama
+C 0x4682 0xE730: el sentido
+C 0x4689 activo?
+C 0x468B IX = Goro
+C 0x4691 0xE056 = 1
+C 0x4697 0x10/0x12: en la cama
+C 0x469F andando?
+C 0x46A1 si no, solo el sentido
+C 0x46A6 los pies
+C 0x46AF la casilla
+C 0x46B2 guardada en B
+C 0x46B5 0x80-0x9F: un objeto robado
+C 0x46B9 la casilla de antes
+C 0x46BD tambien un objeto?
+C 0x46C4 y distinta de la de ahora? (la otra mitad no cuenta)
+C 0x46C9 a esconderse
+C 0x46CD la casilla, para la vez siguiente
+C 0x46D3 el sentido: 0...
+C 0x46D6 ...derecha (bit 0 del mando)...
+C 0x46DA ...o izquierda (bit 2)
+C 0x46DC el mando de Goro (+0x0D)
+C 0x46E4 el piso de la tabla + 8...
+C 0x46E9 ...contra la Y
+C 0x46EA aun por debajo: sigue en la cama
+C 0x46ED alcanzado: sale hacia donde mira
+C 0x46FD el mando
+C 0x4703 y el choque con Mappy
+C 0x4706 atrapado: no se mueve mas
+C 0x470C 0xE058: cambio de piso
+C 0x4716 cambio de piso?
+C 0x4719 no: su forma
+C 0x471D la marca a cero
+C 0x4720 el turno siguiente de la tabla...
+C 0x4724 ...de 8
+C 0x4729 en la tabla de pisos
+C 0x4732 0xE732: el piso al que subira
+C 0x4735 su forma
+C 0x4743 el estado como indice
+C 0x4746 en la tabla de saltos
+C 0x474E y alla
+C 0x478F el bit 3 y el bit 2 de la X: 4 pasos
+C 0x4792 a la izquierda
+C 0x479C 0x24
+C 0x47A0 0x28
+C 0x47A8 0x2C
+C 0x47AC 0x28
+C 0x47B8 0x40
+C 0x47BC 0x44
+C 0x47C4 0x48
+C 0x47C8 0x44
+C 0x47DB 0x34
+C 0x47DF 0x38
+C 0x47EF activo?
+C 0x47F1 IX = Goro
+C 0x47F7 0xE056 = 1
+C 0x47FA el estado
+C 0x47FD 0x24, 0x26 y 0x28: arrastrado o saliendo
+C 0x4809 si no, solo las ondas
+C 0x480D arrastrado: se mueve
+C 0x4812 apagado
+C 0x4818 Y = 0xBF (y la fraccion)
+C 0x4820 X = 0x200
+C 0x4826 velocidades a cero
+C 0x482E la forma: la cara
+C 0x4833 el color: verde
+C 0x4838 el estado: fuera, esperando
+C 0x483C 0xE750: el sentido
+C 0x4843 activo?
+C 0x4845 IX = 0xE740
+C 0x484B 0xE056 = 3
+C 0x484E en la cama?
+C 0x4859 en el suelo: el sentido de 0xE750
+C 0x4862 en la cama con piso de destino (0xE752)?
+C 0x4868 hasta pasar ese piso...
+C 0x4875 ...y entonces hacia Mappy
+C 0x4878 sin destino: hasta la altura de Mappy
+C 0x4885 hacia Mappy por la X
+C 0x488F Mappy a la derecha
+C 0x4893 derecha
+C 0x4897 izquierda
+C 0x489B nada: sigue en la cama
+C 0x489D el mando
+C 0x48A0 las ondas
+C 0x48A3 el choque con Mappy
+C 0x48A6 atrapado: nada mas
+C 0x48AC 0xE058 a cero
+C 0x48B3 mover
+C 0x48B6 cambio de piso?
+C 0x48BF el piso de destino: el siguiente...
+C 0x48C6 ...por debajo de la mitad, el de abajo (0x20 mas)...
+C 0x48CF ...si no, el de arriba
+C 0x48D1 en 0xE752
+C 0x48D8 activo?
+C 0x48DE OJO: 0xE056 = 1, como si fuera Goro; arrastrado por una onda a la vez que acaba la ronda, contaria como Goro
+C 0x48E3 arrastrado o saliendo?
+C 0x48F2 no: solo las ondas
+C 0x48F6 si: se mueve
+C 0x48FE las posiciones de salida
+C 0x4902 los gatos menos los 2 de reserva
+C 0x4909 uno en su sitio
+C 0x490C el siguiente gato
+C 0x4911 la siguiente posicion (3 bytes)
+C 0x4917 todos
+C 0x4919 los 2 de reserva...
+C 0x491C ...apagados
+C 0x4925 los dos
+C 0x492C Y
+C 0x4932 X
+C 0x493E fracciones...
+C 0x4946 ...y velocidades a cero
+C 0x4956 la forma
+C 0x495A el color
+C 0x4962 el estado
+C 0x4966 el sentido
+C 0x496A sin piso de destino
+C 0x4986 Y = 0xBF
+C 0x4992 X = 0x200
+C 0x49A6 la forma
+C 0x49AA el color
+C 0x49B2 fuera, esperando
+C 0x49C1 0xE056 = 2: gatos
+C 0x49C4 cuantos
+C 0x49C9 uno
+C 0x49CC el siguiente
+C 0x49D8 activo?
+C 0x49DA en la cama?
+C 0x49E8 0xE0A7: recalcular el sentido
+C 0x49EC la marca a cero
+C 0x49EF hacia Mappy por la X
+C 0x49FB Mappy a la izquierda
+C 0x49FD a la derecha: 0
+C 0x4A00 a la izquierda: 1
+C 0x4A02 el sentido
+C 0x4A08 el sentido...
+C 0x4A0B ...derecha...
+C 0x4A0F ...izquierda
+C 0x4A11 el mando
+C 0x4A19 piso de destino?
+C 0x4A1C hasta pasarlo
+C 0x4A27 pasado: hacia Mappy (solo la parte baja de la X)
+C 0x4A31 sin destino: hasta la altura de Mappy
+C 0x4A3D hacia Mappy por la X
+C 0x4A49 en la misma X: nada
+C 0x4A4F derecha
+C 0x4A55 izquierda
+C 0x4A5B nada: sigue en la cama
+C 0x4A5F las ondas
+C 0x4A62 el choque con Mappy y moverse
+C 0x4A68 ya arrastrado (0x24/0x26): nada
+C 0x4A6E la primera onda
+C 0x4A75 si ya lo ha cogido, no mira la otra
+C 0x4A7B la segunda onda
+C 0x4A86 activa?
+C 0x4A88 la Y de la onda - 8...
+C 0x4A8E ...contra la del gato
+C 0x4A96 a 0x10 o mas: lejos
+C 0x4A99 la X de la onda...
+C 0x4A9F ...contra la del gato, + 8
+C 0x4AAC mas de 0x100: lejos
+C 0x4AAF 0x10 o mas: lejos
+C 0x4ABA la velocidad de la onda...
+C 0x4ABD ...para el gato
+C 0x4AC6 Goro?
+C 0x4AD5 el choque
+C 0x4AD8 atrapado: nada mas
+C 0x4ADD moverse
+C 0x4AE3 el de 0xE740 atrapa siempre
+C 0x4AEA el gato andando?
+C 0x4AED y Mappy andando...
+C 0x4AF6 ...o rebotando (0x1E)
+C 0x4AFA la distancia en Y...
+C 0x4B04 menos de 4
+C 0x4B07 y en X...
+C 0x4B13 + 4: menos de 8
+C 0x4B1E el de 0xE740: atrapa
+C 0x4B25 Mappy empujado por una puerta (0x1E)?
+C 0x4B30 el gato se da la vuelta
+C 0x4B3B atrapado
+C 0x4B40 0xE058 a cero
+C 0x4B43 mover
+C 0x4B46 cambio de piso?
+C 0x4B50 el piso de destino: el siguiente...
+C 0x4B57 ...por debajo de la mitad, el de abajo...
+C 0x4B60 ...si no, el de arriba
+C 0x4B62 en +0x12
+C 0x4B68 0xE0A7: recalcular el sentido
+C 0x4B72 hacia Mappy
+C 0x4B85 el sentido
+C 0x4B88 el estado como indice
+C 0x4B8E en la tabla
+C 0x4B96 y alla
+C 0x4BD7 el bit 2 de la X
+C 0x4BDA a la izquierda
+C 0x4BE0 0x50
+C 0x4BE4 0x54
+C 0x4BEC 0x6C
+C 0x4BF0 0x70
+C 0x4C03 0x5C
+C 0x4C07 0x60
+C 0x4C10 el color de los gatos
+C 0x4C1C 0xE056 = 2
+C 0x4C1F cuantos
+C 0x4C24 uno
+C 0x4C27 el siguiente
+C 0x4C33 activo?
+C 0x4C35 el estado
+C 0x4C38 arrastrado o saliendo?
+C 0x4C44 no: solo las ondas
+C 0x4C48 si: se mueve
+C 0x4C4F ronda - 1...
+C 0x4C50 ...en bucle cada 8
+C 0x4C52 x 2: el puntero
+C 0x4C53 en la tabla de rondas
+C 0x4C5B la lista de puertas de la ronda
+C 0x4C5E a IX
+C 0x4C65 los bits de las puertas de microondas que quedan
+C 0x4C69 B: cuantas puertas
+C 0x4C6E 0xFF: fin de la lista
+C 0x4C74 bit a 1: sigue siendo de microondas (A = la marca de la tabla)
+C 0x4C76 bit a 0: normal
+C 0x4C77 +4: de microondas
+C 0x4C7A el sentido...
+C 0x4C7D ...a +5
+C 0x4C80 la casilla del mapa...
+C 0x4C86 ...a +2/+3
+C 0x4C8E Y y X de la casilla
+C 0x4C91 el sentido...
+C 0x4C95 ...a la derecha: X - 8
+C 0x4C9A ...a la izquierda: X - 0x18
+C 0x4C9E Y de la puerta
+C 0x4CA1 X de la bisagra
+C 0x4CAC sin moverse
+C 0x4CB0 cerrada
+C 0x4CB4 sin cuenta
+C 0x4CB8 la siguiente de la tabla (4 bytes)...
+C 0x4CBD ...y de la lista (0x10)
+C 0x4CC2 una mas
+C 0x4CC7 0xE054: cuantas
+C 0x4CCE la casilla
+C 0x4CD5 de microondas?
+C 0x4CD9 y el sentido
+C 0x4CDC normal
+C 0x4CDF de microondas, a la izquierda
+C 0x4CE1 de microondas, a la derecha
+C 0x4CEC normal, a la izquierda
+C 0x4CEE normal, a la derecha
+C 0x4CF7 la siguiente
+C 0x4D01 X de la primera onda
+C 0x4D09 cuantas puertas
+C 0x4D0D se le pide moverse?
+C 0x4D13 quien: 3 Mappy, 1 un gato
+C 0x4D14 la peticion se borra
+C 0x4D18 ya se esta moviendo?
+C 0x4D1E se mueve, y +1 dice quien la movio
+C 0x4D21 5 pasos
+C 0x4D25 de microondas?
+C 0x4D2F ...y suelta la onda
+C 0x4D32 moviendose?
+C 0x4D39 un paso
+C 0x4D3D la siguiente
+C 0x4D44 otra pasada: los golpes
+C 0x4D4C moviendose?
+C 0x4D53 golpea
+C 0x4D62 X de la bisagra
+C 0x4D68 los objetos desde Mappy
+C 0x4D6C los 11
+C 0x4D70 andando?
+C 0x4D77 en el piso de la puerta?
+C 0x4D7D su X...
+C 0x4D84 ...menos la de la bisagra
+C 0x4D86 el bit 0 de la parte alta: por la izquierda (0xFF) o por la derecha (0x01), fuera
+C 0x4D8A dentro de los 0x18 de la hoja?
+C 0x4D93 hacia donde abre: sentido xor estado
+C 0x4D99 el sentido del empujado
+C 0x4D9C quien la movio
+C 0x4D9F bit 1: Mappy (3)
+C 0x4DA1 la movio un gato: sin puntos
+C 0x4DA6 el primero de la lista (B = 0xE051) es Mappy: sin puntos
+C 0x4DAC un gato empujado por Mappy: 50
+C 0x4DB0 el objeto siguiente
+C 0x4DBC un paso menos
+C 0x4DC0 B = la cuenta
+C 0x4DC1 abierta o cerrada?
+C 0x4DC5 abierta: se cierra
+C 0x4DC7 la casilla
+C 0x4DCE a 4
+C 0x4DD2 a 2
+C 0x4DD6 a 0: acabada
+C 0x4DD9 quieta
+C 0x4DDD abierta ahora
+C 0x4DE5 el dibujo de abierta
+C 0x4DEA la casilla
+C 0x4DEE nunca: la cuenta empieza en 5
+C 0x4DF2 a 4
+C 0x4DF6 a 0: acabada
+C 0x4DF9 quieta
+C 0x4DFD cerrada ahora
+C 0x4E05 el dibujo de cerrada
+C 0x4E0A el sentido
+C 0x4E0D cerrada, derecha
+C 0x4E11 cerrada, izquierda
+C 0x4E1B medio, derecha
+C 0x4E1F medio, izquierda
+C 0x4E29 casi, derecha
+C 0x4E2D casi, izquierda
+C 0x4E37 abierta, derecha
+C 0x4E3B abierta, izquierda
+C 0x4E59 la casilla...
+C 0x4E5C ...una fila arriba (- 0x40)
+C 0x4E62 a pintar
+C 0x4E7E la casilla...
+C 0x4E81 ...una fila arriba y dos a la izquierda (- 0x42)
+C 0x4E89 3 casillas
+C 0x4E8B del dibujo...
+C 0x4E8C ...al mapa
+C 0x4E92 la fila siguiente: +0x40 - 3
+C 0x4E99 3 filas
+C 0x4EFA 0x10 por puerta
+C 0x4EFD C: los bits
+C 0x4EFF cuantas
+C 0x4F03 +4 (microondas)...
+C 0x4F07 ...entra por arriba en C
+C 0x4F09 la siguiente
+C 0x4F0D 8 - cuantas...
+C 0x4F14 todas 8: ya esta
+C 0x4F17 ...corrimientos mas: la primera puerta, en el bit 0
+C 0x4F1C 0xE04E
+C 0x4F23 la primera onda, libre?
+C 0x4F26 la primera
+C 0x4F2C la segunda
+C 0x4F30 la casilla de la puerta
+C 0x4F36 la de la onda
+C 0x4F3C lo que habia, arriba...
+C 0x4F40 ...y abajo (una fila mas)
+C 0x4F4E Y y X
+C 0x4F51 Y
+C 0x4F54 X
+C 0x4F5B fracciones a cero
+C 0x4F61 el color de partida
+C 0x4F64 el sentido de la puerta...
+C 0x4F67 ...el de la onda
+C 0x4F6E a la derecha: positiva
+C 0x4F70 a la izquierda: negativa
+C 0x4F73 la velocidad
+C 0x4F79 activa
+C 0x4F7E ningun gato...
+C 0x4F81 ...ni Goro
+C 0x4F88 la primera, activa?
+C 0x4F8F se mueve
+C 0x4F92 la segunda, activa?
+C 0x4F9B se mueve
+C 0x4FA1 la voz 7
+C 0x4FA4 la casilla donde esta pintada
+C 0x4FAD no es la onda (algo la ha tapado): no se toca
+C 0x4FAF lo de arriba...
+C 0x4FB7 ...y lo de abajo, de vuelta
+C 0x4FBE la fraccion...
+C 0x4FC4 la parte entera (con su signo en B)...
+C 0x4FCE ...y la alta
+C 0x4FD3 negativa: menos 1
+C 0x4FDE el color, 0x10 mas
+C 0x4FE1 el 0 no: 0x10
+C 0x4FE5 guardado
+C 0x4FE8 el color de los patrones 0xE8-0xEF...
+C 0x4FEB ...WRTVRM
+C 0x4FF1 la X
+C 0x4FF7 la casilla nueva
+C 0x4FFA su direccion
+C 0x5000 lo de arriba...
+C 0x5004 ...y lo de abajo, guardado
+C 0x5012 la columna
+C 0x5016 hacia donde va
+C 0x501C a la derecha: hasta el borde derecho + 1
+C 0x5021 pasado: fuera
+C 0x5023 los patrones 0xE8/0xE9
+C 0x5028 a la izquierda: la columna 0x3C es el final del mapa
+C 0x502F el borde izquierdo
+C 0x5033 pasado: fuera
+C 0x5035 los patrones 0xEA/0xEB
+C 0x5037 arriba...
+C 0x5038 ...y el siguiente...
+C 0x503D ...abajo
+C 0x5040 la voz 7, sin pedir...
+C 0x5043 ...y callada
+C 0x5047 apagada
+C 0x504D X = 0x200
+C 0x5055 0xE057: la espera de los gatos que se llevo, desde 0xA0
+C 0x5058 los puntos
+C 0x505F hay un cartel de antes?
+C 0x5063 se apaga
+C 0x5066 lo que tapaba...
+C 0x5069 ...el cartel...
+C 0x506C ...y donde esta
+C 0x5070 cuantas casillas
+C 0x5074 la casilla del mapa
+C 0x5075 si sigue siendo del cartel...
+C 0x5078 ...vuelve lo de debajo
+C 0x507D una menos
+C 0x5081 los puntos
+C 0x5084 y el cartel
+C 0x508A los gatos x 2
+C 0x508B en la tabla de puntos
+C 0x5093 los puntos
+C 0x5098 sumados
+C 0x509C con Goro dentro...
+C 0x50A1 ...otra vez
+C 0x50BC ningun gato: sin cartel
+C 0x50BE x 4
+C 0x50C3 en la tabla de carteles
+C 0x50C7 al cartel
+C 0x50CA 3 casillas
+C 0x50CF con Goro?
+C 0x50D5 sin Goro: 3 casillas
+C 0x50DA "<2": x2 detras
+C 0x50E0 5 casillas
+C 0x50E2 0xE54E: cuantas
+C 0x50E5 la casilla de la onda...
+C 0x50EB ...una fila arriba
+C 0x50EF 0xE541: donde va el cartel
+C 0x50F2 hacia donde iba la onda, al reves
+C 0x50F7 0xE54D: hacia donde se corre
+C 0x50FC activo
+C 0x50FF y pintado
+C 0x5105 activo?
+C 0x5107 lo de debajo, de vuelta
+C 0x5114 la casilla del mapa
+C 0x5116 sigue siendo del cartel?
+C 0x5119 si: lo de debajo
+C 0x511E una menos
+C 0x5122 el contador de cuadros
+C 0x5125 el bit 1...
+C 0x5127 ...a 1: se pinta donde estaba
+C 0x5129 hacia donde
+C 0x512D la columna
+C 0x5132 a la derecha: +1 dentro de la fila (0-63)
+C 0x513B guardado
+C 0x5141 pasado el borde derecho: fuera
+C 0x5147 si no, pintado
+C 0x514A a la izquierda: -1 dentro de la fila
+C 0x5152 guardado
+C 0x5158 pasado el borde izquierdo: fuera
+C 0x5161 donde se guarda lo de debajo
+C 0x5164 la casilla del cartel
+C 0x5168 cuantas
+C 0x516C lo del mapa...
+C 0x516D ...guardado
+C 0x516E el cartel...
+C 0x516F ...al mapa
+C 0x5174 una menos
+C 0x5179 apagado
+C 0x51A6 sin racha
+C 0x51A9 4: ningun objeto cogido aun
+C 0x51AE la lista de objetos
+C 0x51B2 a 0xE200
+C 0x51B6 B: cuantos
+C 0x51B8 los que quedan, un bit cada uno
+C 0x51BC la clase
+C 0x51BF 0xFF: fin
+C 0x51C5 bit a 0: ya cogido
+C 0x51C7 activo
+C 0x51CB la clase
+C 0x51CE la casilla
+C 0x51DA Y y X de la casilla
+C 0x51DD Y
+C 0x51E0 X
+C 0x51E8 cogido: apagado
+C 0x51EC sin cartel
+C 0x51F0 el siguiente de la tabla (3 bytes)...
+C 0x51F5 ...y de la lista
+C 0x51FA uno mas
+C 0x51FF 0xE053: cuantos
+C 0x5206 cuantos
+C 0x520A activo?
+C 0x5210 la clase x 4
+C 0x5215 en la tabla de dibujos
+C 0x521D la casilla del mapa
+C 0x5223 arriba a la izquierda
+C 0x5227 arriba a la derecha
+C 0x522A la fila siguiente: +0x3F
+C 0x5231 abajo a la izquierda
+C 0x5235 abajo a la derecha
+C 0x5237 el siguiente
+C 0x526B el contador de cuadros
+C 0x526C solo uno de cada 8
+C 0x5272 los colores de los patrones 0x80-0x9F
+C 0x5275 bit 3 a 1: el parpadeo
+C 0x5277 los 4 en gris
+C 0x527C FILVRM
+C 0x5285 ninguno cogido aun: sin parpadeo
+C 0x5289 el color de la clase del ultimo...
+C 0x528E ...a 0x11 (negro sobre negro: desaparece)
+C 0x5290 WRTVRM
+C 0x5293 los objetos
+C 0x5297 cuantos
+C 0x529C cogido?
+C 0x52A0 no: solo su cartel
+C 0x52A7 fuera de la lista
+C 0x52AB con cartel...
+C 0x52AF ...0x40 turnos
+C 0x52B5 la voz 6
+C 0x52BB Goro escondido (0x32)...
+C 0x52BF ...en el piso del objeto...
+C 0x52C7 ...y a menos de 8 de su X?
+C 0x52E1 si: 0xE071 = 1
+C 0x52E6 no
+C 0x52E7 0xE071: Goro estaba detras
+C 0x52ED la clase del anterior
+C 0x52EE la misma que esta?
+C 0x52F3 la racha, +1...
+C 0x52F7 ...con el bit 7: acaba de crecer
+C 0x52FC la clase de este...
+C 0x52FF ...es ahora la ultima
+C 0x5308 la clase x 2
+C 0x5309 en la tabla de puntos
+C 0x5311 los puntos de la clase
+C 0x5315 la racha
+C 0x5318 acaba de crecer?
+C 0x531C si: se quita la marca...
+C 0x5321 ...y cuenta la racha
+C 0x5323 no: la racha no cuenta (0)
+C 0x5324 las veces: racha + 1
+C 0x5328 suma los puntos...
+C 0x532D ...tantas veces
+C 0x532F Goro detras?
+C 0x5338 los 1000
+C 0x533E con cartel?
+C 0x5341 un turno menos
+C 0x5348 aun no
+C 0x534A sin cartel...
+C 0x534E ...y borrado
+C 0x5352 el siguiente
+C 0x535E 0x10 por objeto
+C 0x5361 cuantos
+C 0x5365 queda alguno activo?
+C 0x5367 si: la ronda sigue
+C 0x5368 el siguiente
+C 0x536B ninguno: ronda acabada
+C 0x538E la casilla del objeto
+C 0x5391 Goro detras?
+C 0x5397 una fila arriba
+C 0x539E "10"...
+C 0x53A2 ..."00": 1000
+C 0x53A5 y la fila del objeto
+C 0x53AC la clase x 2
+C 0x53B0 en la tabla de carteles
+C 0x53B8 los puntos, 2 casillas
+C 0x53BE la racha
+C 0x53C1 sin la marca de que crecio...
+C 0x53C6 ...sin racha: "  "
+C 0x53CA x 2
+C 0x53D0 la fila de debajo
+C 0x53D7 la racha, 2 casillas
+C 0x53E1 la casilla...
+C 0x53E4 ...una fila arriba
+C 0x53EB las tres filas de 2, a 0
+C 0x53F0 la fila siguiente: +0x3F
+C 0x5404 0x10 por objeto
+C 0x5407 cuantos
+C 0x540B C: los bits
+C 0x540D activo (le queda por coger)...
+C 0x5411 ...entra por arriba en C
+C 0x5413 el siguiente
+C 0x5417 8 - cuantos...
+C 0x541E todos 8: ya esta
+C 0x5421 ...corrimientos mas
+C 0x5426 0xE04D
+C 0x542D ronda - 1, en bucle cada 8
+C 0x5430 x 2
+C 0x5431 en la tabla de rondas
+C 0x5439 la lista de camas
+C 0x543C a IX
+C 0x543F a 0xE400
+C 0x5443 B: cuantas
+C 0x5445 0xFFFF: fin
+C 0x544E activa
+C 0x5452 quieta...
+C 0x545A ...y nueva
+C 0x545E la casilla
+C 0x546A Y y X
+C 0x5476 la siguiente de la tabla (2 bytes)...
+C 0x547B ...y de la lista
+C 0x5480 una mas
+C 0x5485 0xE055: cuantas
+C 0x548C 0x10 por cama
+C 0x548F la casilla
+C 0x5495 0xA0-0xA3: la cama tensa
+C 0x5497 4 casillas
+C 0x549F la siguiente
+C 0x54A7 Mappy ha pisado un piso?
+C 0x54AB la marca a cero
+C 0x54B2 0x10 por cama
+C 0x54B5 cuantas
+C 0x54B9 gastada?
+C 0x54BF rota (4): no vuelve
+C 0x54C7 nueva otra vez
+C 0x54CB la siguiente
+C 0x54CF cada cama:
+C 0x54D7 que se mueve?
+C 0x54DA bit 0: alguien ha caido
+C 0x54DD bit 1: vuelve al color
+C 0x54E0 nada
+C 0x54E6 la voz 12, aunque ya este sonando (bit 1)
+C 0x54F1 pedido atendido
+C 0x54F5 moviendose
+C 0x54F9 moviendose?
+C 0x5500 un paso
+C 0x5504 la siguiente
+C 0x550F la cuenta...
+C 0x5512 ...solo cuando los dos bits bajos son 0: cada 4 turnos
+C 0x5516 0: acabada
+C 0x5519 2 (x4): estirada
+C 0x551D mas: hundida
+C 0x551F 1 (x4): tensa
+C 0x5521 0xA4: hundida
+C 0x5525 0xA0: tensa
+C 0x5529 0xA8: estirada
+C 0x552D acabada: quieta y tensa
+C 0x5533 lo gastada
+C 0x5536 4: rota
+C 0x553A x 0x10: 0xA0, 0xB0, 0xC0 o 0xD0 (cada grupo, su color)
+C 0x5540 mas el dibujo
+C 0x5543 rota: 0xE0
+C 0x5545 la casilla
+C 0x554B 4 casillas seguidas
+C 0x5556 X
+C 0x5559 las velocidades, gastadas
+C 0x5569 y el estado
+C 0x556E + la fraccion de la velocidad
+C 0x5574 la parte entera, con el acarreo
+C 0x5581 + la fraccion
+C 0x5587 la parte entera de la velocidad (con signo)
+C 0x558B + X baja, con acarreo
+C 0x5591 la parte alta
+C 0x5598 negativa: -1
+C 0x55A1 el estado x 1 (ya es par)
+C 0x55A3 en la tabla de saltos
+C 0x55AB y alla
+C 0x55EB Mappy?
+C 0x55EE 0xE0A6 = 1
+C 0x55F3 sin fraccion
+C 0x55F7 la Y + 0x10...
+C 0x55FC ...al multiplo de 0x20: el piso mas cercano
+C 0x5601 andando
+C 0x5609 Y + 0x14: bajo los pies
+C 0x560B X + 8: el centro
+C 0x5615 la casilla
+C 0x5619 0: vacia
+C 0x561D 1-4: suelo
+C 0x561F 0x0B o mas: como vacia
+C 0x5623 5-8: C = 0
+C 0x5627 0x0A: la trampilla abierta
+C 0x5629 9: C = 1
+C 0x562F solo Mappy pisa trampillas
+C 0x5637 cual
+C 0x563B la primera (0xE521 = 1)
+C 0x5640 la segunda (0xE531 = 1)
+C 0x5649 a caer por ella
+C 0x564F el sentido
+C 0x5652 a la derecha: estado 4
+C 0x5659 a la izquierda: estado 8
+C 0x5663 el sentido
+C 0x5666 a la derecha: la casilla de X + 0x10
+C 0x566B a la izquierda: la de X
+C 0x566E Y + 4: el cuerpo
+C 0x567A la casilla de delante
+C 0x567E vacia: adelante
+C 0x5683 1-6: pared
+C 0x5685 por debajo de 0x60: libre
+C 0x568A 0x64 o mas: libre
+C 0x5690 0x60-0x63...
+C 0x5694 ...con el bit 1: pared
+C 0x5699 Mappy?
+C 0x569A Mappy: quieto
+C 0x569C un gato: la puerta de la lista...
+C 0x56A7 ...por su casilla
+C 0x56B3 la siguiente
+C 0x56B7 no esta
+C 0x56B8 que se abra (+0 = 1)
+C 0x56BC y sigue andando
+C 0x56C2 Mappy?
+C 0x56C5 un gato: el mando al reves (derecha <-> izquierda)
+C 0x56CD 0xE058 = 1: se ha dado la vuelta
+C 0x56D2 y anda
+C 0x56D8 el sentido
+C 0x56DE a la derecha: sin el bit 0
+C 0x56E2 a la izquierda: sin el bit 2
+C 0x56E4 el mando
+C 0x56ED bit 0: derecha
+C 0x56F0 bit 2: izquierda
+C 0x56F4 ni uno ni otro: parado
+C 0x56FD derecha: sentido 0...
+C 0x5701 ...y la velocidad tal cual
+C 0x5709 izquierda: sentido 1...
+C 0x570D ...y la velocidad...
+C 0x5713 ...en negativo
+C 0x5716 la velocidad horizontal
+C 0x5721 piso de destino?
+C 0x5727 Goro...
+C 0x572E ...apunta el piso del que sale
+C 0x5734 el sentido
+C 0x573A a la derecha: 6
+C 0x5741 a la izquierda: 0x0A
+C 0x574B el paso 8: se acabo
+C 0x574F dY y dX
+C 0x5752 la velocidad vertical
+C 0x5755 el sentido
+C 0x5759 dX...
+C 0x575C ...en negativo a la izquierda
+C 0x575E la velocidad horizontal
+C 0x5761 un paso mas
+C 0x5765 a caer
+C 0x576F el paso x 2
+C 0x5773 en la tabla
+C 0x5777 dY...
+C 0x5779 ...y dX
+C 0x579A Y + 0x0A
+C 0x579C X + 8
+C 0x57A6 la casilla
+C 0x57A9 1-3: suelo
+C 0x57B7 por debajo de 0xA0: nada
+C 0x57B9 0xA0-0xDF: una cama
+C 0x57BD sigue cayendo: la velocidad vertical
+C 0x57CC el bit 0-1 de la casilla es la columna dentro de la cama: la primera
+C 0x57D4 0x10 por cama
+C 0x57D7 cuantas
+C 0x57DB su casilla
+C 0x57E7 la siguiente
+C 0x57EB no esta
+C 0x57F0 la X de la cama + 8...
+C 0x57FA ...a la del que cae: centrado
+C 0x5803 Mappy?
+C 0x5806 10 puntos
+C 0x580C la cama, un poco mas gastada
+C 0x5813 a la cuarta...
+C 0x5815 ...se rompe: sigue cayendo
+C 0x5817 a rebotar
+C 0x5821 Mappy?
+C 0x5824 contra el suelo: atrapado
+C 0x582A un gato: aterriza
+C 0x5835 sin mando guardado
+C 0x5839 estado 0x12
+C 0x5842 el mando se va juntando
+C 0x5848 la casilla del cuerpo
+C 0x5858 2: un suelo encima
+C 0x585C 0x90-0xCB...
+C 0x5864 por encima de 0x18: el tejado
+C 0x5869 si no, sigue subiendo
+C 0x586B Mappy?
+C 0x5871 los gatos apuntan el piso al que llegan
+C 0x587B a caer
+C 0x5885 a la altura de un piso?
+C 0x588E subiendo: la velocidad vertical en negativo
+C 0x5896 a la Y
+C 0x58A0 el mando guardado, a cero
+C 0x58A4 bit 0: derecha
+C 0x58A7 bit 2: izquierda
+C 0x58AB nada: sigue subiendo
+C 0x58AD derecha
+C 0x58B8 izquierda
+C 0x58C7 el sentido
+C 0x58CD 0x16: sale a la derecha
+C 0x58D3 0x1A: sale a la izquierda
+C 0x58DD el paso 4: mirar delante
+C 0x58E1 el paso 9: en el piso
+C 0x58E5 dY y dX
+C 0x58EE un paso mas
+C 0x58F6 mirando a la derecha
+C 0x58FA sin piso de destino
+C 0x5904 Y + 8, X + 0x16: delante
+C 0x5910 la casilla
+C 0x5913 6: la pared derecha
+C 0x5917 0x60-0x63: una puerta
+C 0x5921 la X: por debajo de 0x1A0, sigue
+C 0x592E Goro?
+C 0x5935 Goro se da la vuelta y avisa
+C 0x5945 los gatos olvidan el piso de destino
+C 0x5953 de vuelta a la cama, hacia la izquierda
+C 0x5961 el paso 4
+C 0x5965 el paso 9
+C 0x5969 dY y dX
+C 0x596F dX a la izquierda
+C 0x5975 un paso mas
+C 0x5979 en el piso
+C 0x597D mirando a la izquierda
+C 0x5981 sin piso de destino
+C 0x5987 el objeto
+C 0x5988 el primer gato?
+C 0x5993 si: los gatos vuelven a mirar a Mappy
+C 0x5998 aterriza
+C 0x599E Y + 8, X - 6: delante
+C 0x59AA la casilla
+C 0x59AD 5: la pared izquierda
+C 0x59B1 una puerta
+C 0x59BB la X: de 0x10 en adelante, sigue
+C 0x59C8 Goro?
+C 0x59CF se da la vuelta...
+C 0x59D7 ...y avisa
+C 0x59DC los gatos...
+C 0x59E6 ...olvidan el destino
+C 0x59EA de vuelta a la cama, hacia la derecha
+C 0x59F9 el paso 0
+C 0x59FD Mappy?
+C 0x5A03 un gato avisa
+C 0x5A0D a los 4 pasos, acabado
+C 0x5A11 un paso mas
+C 0x5A17 en la tabla
+C 0x5A1B el desplazamiento
+C 0x5A1C el sentido
+C 0x5A23 a la izquierda, en negativo
+C 0x5A25 la velocidad horizontal
+C 0x5A28 la casilla bajo los pies
+C 0x5A3B vacia: a saltar
+C 0x5A3D por debajo de 0x10: suelo, sigue
+C 0x5A40 sin suelo...
+C 0x5A46 ...a la derecha
+C 0x5A4D ...a la izquierda
+C 0x5A5B Mappy?
+C 0x5A5E o el de 0xE740?
+C 0x5A62 aterrizan
+C 0x5A69 un gato: aturdido
+C 0x5A73 0x40 turnos
+C 0x5A77 su color, guardado
+C 0x5A82 acabado?
+C 0x5A85 los primeros 0x20 turnos, quieto
+C 0x5A89 los ultimos, parpadea: bit 2 de la cuenta
+C 0x5A8D invisible (color 0)
+C 0x5A92 su color
+C 0x5A95 el color del sprite
+C 0x5A98 un turno menos
+C 0x5A9C al estado 0
+C 0x5AAA queda alguna onda?
+C 0x5AB3 ninguna: fuera
+C 0x5AB9 con la onda: su velocidad
+C 0x5ACA X = 0x200
+C 0x5AD2 la espera, de 0xE057...
+C 0x5AD8 ...y el siguiente 0x18 menos
+C 0x5ADD a esperar
+C 0x5AE6 acabada?
+C 0x5AEB a volver
+C 0x5AF5 Y = 0x20, en el tejado
+C 0x5AFD X = 0xD8: la puerta del desvan
+C 0x5B05 a caer
+C 0x5B0E la casilla bajo los pies
+C 0x5B1E vacia: sigue cayendo
+C 0x5B20 1-3: un piso
+C 0x5B24 una cama...
+C 0x5B2C ...a rebotar
+C 0x5B33 sigue cayendo
+C 0x5B43 sentido al azar
+C 0x5B48 Goro?
+C 0x5B4F Goro espera
+C 0x5B55 los demas, a andar
+C 0x5B5F la Y al piso
+C 0x5B64 0x80 turnos
+C 0x5B71 acabado?
+C 0x5B75 a andar
+C 0x5B80 0x80 turnos, estado 0x36
+C 0x5B89 acabado?
+C 0x5B8E a caer
+C 0x5B9E la casilla bajo los pies
+C 0x5BAD vacia: sigue cayendo
+C 0x5BB0 1-3: el piso de abajo
+C 0x5BB4 quien?
+C 0x5BB9 Goro
+C 0x5BBB un gato (o el de 0xE740)
+C 0x5BBD Mappy: atrapado
+C 0x5BCC los puntos
+C 0x5BCF fuera
+C 0x5BD6 cayendo: 2 pixeles por turno
+C 0x5BDE 32 sprites
+C 0x5BE0 Y = 0xBF, lo demas a 0
+C 0x5BED los objetos
+C 0x5BF3 los 11
+C 0x5BF5 +0 = A
+C 0x5BFD cede
+C 0x5C06 la copia de los sprites
+C 0x5C0A cuantos objetos
+C 0x5C10 activo?
+C 0x5C19 el desplazamiento - 8
+C 0x5C1E la X del objeto...
+C 0x5C25 ...menos eso
+C 0x5C29 negativa o de 0x100 o mas: fuera
+C 0x5C30 X del sprite
+C 0x5C38 Y del sprite
+C 0x5C3C la forma
+C 0x5C42 el color
+C 0x5C4C Y = 0xBF: fuera
+C 0x5C4F el objeto siguiente
+C 0x5C54 el sprite siguiente
+C 0x5C5F ronda impar?
+C 0x5C62 impar: azul oscuro
+C 0x5C66 par: rojo
+C 0x5C68 los colores de 0xF0-0xFF
+C 0x5C6E FILVRM
+C 0x5C74 gris sobre negro
+C 0x5C79 FILVRM
+C 0x5C7F ronda - 1, en bucle cada 8
+C 0x5C82 x 2
+C 0x5C83 en la tabla de mansiones
+C 0x5C8B el puntero
+C 0x5C8F el mapa, en 0xE880
+C 0x5C95 la segunda fila vacia
+C 0x5C98 las 4 del tejado
+C 0x5CA4 el suelo del piso de arriba...
+C 0x5CA7 ...y sus 3 filas
+C 0x5CB0 el segundo piso
+C 0x5CBC el tercero
+C 0x5CC8 el cuarto
+C 0x5CD4 la fila del suelo de abajo...
+C 0x5CD5 ...dos veces la misma
+C 0x5CDF 64 casillas
+C 0x5CE8 un byte...
+C 0x5CEA ...la mitad alta...
+C 0x5CF0 ...+ 0xF0: casilla del tejado
+C 0x5CF4 la mitad baja
+C 0x5CFB el siguiente
+C 0x5CFC 28 bytes, 56 casillas
+C 0x5CFE las 8 de detras, a 0
+C 0x5D08 un byte...
+C 0x5D0A ...la mitad alta: casilla
+C 0x5D12 la mitad baja
+C 0x5D17 el siguiente
+C 0x5D1A las 8 de detras
+C 0x5D1F la pared izquierda (5)
+C 0x5D22 54 vacias
+C 0x5D28 la pared derecha (6)
+C 0x5D2D las 8 de detras
+C 0x5D37 se pide?
+C 0x5D3B la peticion se borra
+C 0x5D3E y se pinta
+C 0x5D41 cede
+C 0x5D49 + 4: redondeo
+C 0x5D4D / 8: la columna
+C 0x5D5A el borde izquierdo
+C 0x5D5F el derecho
+C 0x5D62 la columna otra vez
+C 0x5D6E desde la columna...
+C 0x5D74 ...de la fila 2 del mapa
+C 0x5D78 22 filas
+C 0x5D7D 28 casillas
+C 0x5D80 LDIRVM
+C 0x5D85 la fila siguiente de la pantalla (32)
+C 0x5D8B y del mapa (64)
+C 0x5D98 ronda - 1
+C 0x5D99 hasta la 16...
+C 0x5D9D ...y luego 16-23 en bucle
+C 0x5DA1 0xE0A4: la dificultad
+C 0x5DA7 hasta la ronda 5...
+C 0x5DAB ...5 gatos (3 en juego)
+C 0x5DAF luego 6 (4 en juego)
+C 0x5DB1 0xE052
+C 0x5DB7 Mappy, en horizontal
+C 0x5DBD en vertical
+C 0x5DC3 x 2
+C 0x5DC4 en la tabla de velocidades
+C 0x5DCC la de los gatos
+C 0x5DCF en vertical, 0x80 mas
+C 0x5DD4 los gatos
+C 0x5DDD horizontal
+C 0x5DE3 vertical
+C 0x5DE9 el siguiente
+C 0x5DF0 4 menos en horizontal...
+C 0x5DF7 ...y en vertical
+C 0x5E03 0x40 mas
+C 0x5E04 Goro...
+C 0x5E07 ...y la cara, en horizontal
+C 0x5E0D 0xC0 mas
+C 0x5E0E en vertical
+C 0x5E15 sin prisa
+C 0x5E1B x 2
+C 0x5E1C en la tabla de tiempos
+C 0x5E28 0xE03D
+C 0x5E8F se acabo ya (0)?
+C 0x5E92 un turno menos
+C 0x5E98 a cero: la prisa
+C 0x5E9A a 0x30 del final...
+C 0x5EA1 ...el aviso: las voces 1, 2 y 3
+C 0x5EB0 ya hubo prisa: la cara
+C 0x5EB4 la musica normal...
+C 0x5EB8 ...callada
+C 0x5EC1 0xE03F: prisa
+C 0x5EC8 los gatos...
+C 0x5ECB ...menos los 2 de reserva...
+C 0x5ED1 ...saltados
+C 0x5ED4 el primero de reserva, activo
+C 0x5ED7 el segundo
+C 0x5EDC Goro y la cara: +0x60...
+C 0x5EE6 ...y en vertical
+C 0x5EF4 todos los gatos
+C 0x5EF8 su velocidad +0x60
+C 0x5F08 en vertical, la horizontal + 0xE0
+C 0x5F12 el siguiente
+C 0x5F19 y un plazo nuevo
+C 0x5F1E la cara, activa
+C 0x6003 ronda - 1: bits 1-2
+C 0x6006 4: rondas 5-6, 13-14...
+C 0x600A las que quedan
+C 0x600E la primera
+C 0x6012 bit 0
+C 0x6016 gastada: apagada
+C 0x601C en el tejado...
+C 0x601F ...a la izquierda (X 0x10)
+C 0x6027 la segunda
+C 0x602B bit 1
+C 0x602F gastada: apagada
+C 0x6034 en el tejado...
+C 0x6037 ...a la derecha (X 0x1A0)
+C 0x6041 apagadas
+C 0x6047 y fuera de la pantalla (Y 0xC0)
+C 0x6054 la forma
+C 0x6058 el color: amarillo
+C 0x605C quieta
+C 0x6060 Y = 0x20: en el tejado
+C 0x6069 la primera
+C 0x6070 la segunda
+C 0x6077 activa?
+C 0x6079 cayendo ya?
+C 0x607F Mappy a menos de 9 en Y...
+C 0x608C ...y en X?
+C 0x60A7 cae 3 pixeles
+C 0x60AF al suelo (0xC0): fuera
+C 0x60B3 los objetos desde Goro...
+C 0x60B7 ...los 8: Goro, la cara y los 6 gatos
+C 0x60BD subiendo en una cama...
+C 0x60C4 ...o cayendo?
+C 0x60C8 a menos de 9 en Y...
+C 0x60D6 ...y a menos de 0x0F en X (+8: 0x17)
+C 0x60F1 el estado, guardado
+C 0x60FB a 0x34: quieto y luego cae
+C 0x60FC el objeto...
+C 0x60FF ...es Goro?
+C 0x610D 1000
+C 0x6113 los puntos
+C 0x6117 el siguiente
+C 0x6123 quieta...
+C 0x6127 ...y apagada
+C 0x612E la primera sigue activa: bit 0
+C 0x6137 la segunda: bit 1
+C 0x6141 0xE04F
+C 0x6148 ronda - 1: bits 1-2
+C 0x614B 6: rondas 7-8, 15-16...
+C 0x614F en las demas, ninguna
+C 0x6157 las que quedan
+C 0x615B la primera
+C 0x6163 bit 0
+C 0x6167 gastada
+C 0x616F 0xE074 = 0: la casilla 8
+C 0x6177 la segunda
+C 0x617F bit 1
+C 0x6183 gastada
+C 0x6188 0xE074 = 1: la casilla 9
+C 0x6195 sin pisar
+C 0x6199 cerrada
+C 0x619D ronda par o impar
+C 0x61A3 par: la segunda casilla de la tabla
+C 0x61A8 la casilla
+C 0x61AE guardada en +3/+4
+C 0x61B4 la casilla 8...
+C 0x61BC ...o la 9
+C 0x61BD las dos casillas de la trampilla
+C 0x61CD la primera
+C 0x61D4 la segunda
+C 0x61DB activa?
+C 0x61DD contando ya?
+C 0x61E3 pisada?
+C 0x61E8 la marca a cero
+C 0x61EC a contar...
+C 0x61F0 ...desde 0x8C
+C 0x61F4 un turno menos
+C 0x61FB a 0: se cierra
+C 0x61FD a 0x80: se abre
+C 0x6205 la casilla
+C 0x6208 0x0A: abierta
+C 0x6211 la casilla
+C 0x6214 2: suelo normal
+C 0x6219 apagada
+C 0x6224 la primera: bit 0
+C 0x622C la segunda: bit 1
+C 0x6235 0xE050
+C 0x623C el patron 0x00 de la presentacion
+C 0x623F 8 bytes
+C 0x6242 LDIRVM
+C 0x6245 las letras (desde la A)...
+C 0x6248 ...en el patron 0x01...
+C 0x624B ...27 letras
+C 0x6254 el patron 0x20
+C 0x625D las 8 letras de HI-SCORE
+C 0x6261 desde el patron 0x28
+C 0x6264 8
+C 0x6269 el puntero a la letra
+C 0x626E 8 bytes
+C 0x6271 LDIRVM
+C 0x6274 el puntero siguiente
+C 0x627A el patron siguiente (8 bytes mas)
+C 0x6282 las 8
+C 0x6284 cifras y letras...
+C 0x6287 ...desde el patron 0x30...
+C 0x628A ...43 patrones
+C 0x6290 el logotipo...
+C 0x6293 ...desde el 0x60...
+C 0x6296 ...63 patrones
+C 0x629C la marca namcot...
+C 0x629F ...desde el 0xA0...
+C 0x62A2 ...8 patrones
+C 0x62BC a 0x0FC0
+C 0x62BF 21 bytes
+C 0x62C2 LDIRVM
+C 0x62DE a 0x2000...
+C 0x62E1 ...7 patrones
+C 0x62E4 LDIRVM
+C 0x62EA a 0x2040 (el 0x08)...
+C 0x62ED ...3 patrones
+C 0x62F6 a 0x2300 (el 0x60)...
+C 0x62F9 ...22 patrones
+C 0x6302 a 0x2400 (el 0x80), 4 patrones
+C 0x630E a 0x2440 (el 0x88)
+C 0x631A a 0x2480 (el 0x90)
+C 0x6326 a 0x24C0 (el 0x98)
+C 0x6332 a 0x2500 (el 0xA0), 12 patrones
+C 0x633B la misma cama...
+C 0x633E ...en el 0xB0
+C 0x6347 ...en el 0xC0
+C 0x6353 ...y en el 0xD0
+C 0x6362 a 0x2700 (el 0xE0), 4 patrones
+C 0x636E a 0x2740 (el 0xE8), 4 patrones
+C 0x637A a 0x2780 (el 0xF0), 16 patrones
+C 0x6386 el patron 0x20
+C 0x6393 HI-SCORE desde el 0x28
+C 0x6396 8 letras
+C 0x639B el puntero a la letra
+C 0x63A0 8 bytes
+C 0x63A3 LDIRVM
+C 0x63A6 el siguiente puntero
+C 0x63AC el patron siguiente
+C 0x63B4 las 8
+C 0x63B9 desde el 0x30...
+C 0x63BC ...43 patrones
+C 0x63C6 a 0x0F80
+C 0x63C9 32 colores
+C 0x63CC LDIRVM
+C 0x6A2B al patron de sprite 0
+C 0x6A2E 6 sprites
+C 0x6A31 LDIRVM
+C 0x6A37 al 0x18
+C 0x6A3A 3 sprites
+C 0x6A43 al 0x24
+C 0x6A46 7 sprites
+C 0x6A4F al 0x40
+C 0x6A52 4 sprites
+C 0x6A5B al 0x50
+C 0x6A5E 6 sprites
+C 0x6A67 al 0x6C
+C 0x6A6A 3 sprites
+C 0x6A73 al 0x78
+C 0x6A76 1 sprite
+C 0x6A7F al 0x7C
+C 0x6A82 1 sprite
+C 0x6A8B (BC x 8 en total)
+C 0x6A95 cada sprite:
+C 0x6A9A la mitad derecha (+0x10)...
+C 0x6A9B ...al reves, al principio del bufer
+C 0x6AA4 la izquierda (-0x20 + 0x10 = la de este sprite)...
+C 0x6AA5 ...al reves, a la segunda mitad del bufer
+C 0x6AAB el sprite siguiente
+C 0x6AB2 el bufer...
+C 0x6AB5 ...32 bytes...
+C 0x6AB8 ...a la VRAM
+C 0x6ABC la VRAM, 32 bytes mas alla
+C 0x6AC3 los B sprites
+C 0x6AC8 16 bytes
+C 0x6AC9 8 bits
+C 0x6ACB el byte...
+C 0x6ACC ...sale por la izquierda...
+C 0x6ACE ...y entra por la izquierda en A: al reves
+C 0x6AD1 guardado
+C 0x6AD3 el siguiente
+C 0x72DF los grupos de 4 bytes
+C 0x72E4 la lectura de ahora
+C 0x72E5 la fila leida
+C 0x72E8 la de antes...
+C 0x72E9 ...deja sitio a la nueva
+C 0x72EB la de antes de antes...
+C 0x72EC ...deja sitio a la de antes
+C 0x72EE ...y se tira (queda en el 4o byte)
+C 0x72F0 las 10 filas
+C 0x72F5 fila 0
+C 0x72F8 fila 1
+C 0x72FE fila 5
+C 0x7304 fila 6
+C 0x730A fila 7
+C 0x7310 fila 8
+C 0x7316 el mando
+C 0x7320 la de antes de antes...
+C 0x7324 ...sin pulsar...
+C 0x7326 ...y la de antes...
+C 0x7328 ...y la de ahora pulsadas
+C 0x732A el resultado
+C 0x7331 bit 7: derecha
+C 0x7334 bit 0
+C 0x7337 bit 6: abajo
+C 0x7339 bit 3
+C 0x733C bit 5: arriba
+C 0x733E bit 1
+C 0x7341 bit 4: izquierda
+C 0x7343 bit 2
+C 0x7348 bit 0 de la fila 8: el espacio
+C 0x734B bit 4
+C 0x7350 bit 7 de la fila 5: Z
+C 0x7353 bit 4
+C 0x7356 bit 5: X
+C 0x7359 bit 5
+C 0x735E los botones A y B (bits 4 y 5)
+C 0x7364 bit 3 del mando: derecha
+C 0x7368 bit 0
+C 0x736A bit 0: arriba
+C 0x736E bit 1
+C 0x7370 bit 1: abajo
+C 0x7374 bit 3
+C 0x7376 bit 2: izquierda
+C 0x737A bit 2
+C 0x737C teclado y mando juntos
+C 0x737E 0xE70D
+C 0x7384 STOP al pulsarlo?
+C 0x7389 la pausa cambia
+C 0x7394 y otra vez
+C 0x739A en partida?
+C 0x739C el contador de cuadros
+C 0x73A0 solo cada 16
+C 0x73A3 el bit 4: encendido o apagado
+C 0x73A7 SCORE
+C 0x73AC espacios
+C 0x73AF en la fila 0, columna 5
+C 0x73B5 CHAMPION?
+C 0x73C5 CHAMPION
+C 0x73CA espacios
+C 0x73CD donde va la puntuacion
+C 0x73F5 0xE06B/0xE06C: el puntero del visor
+C 0x73FC solo en los cuadros pares
+C 0x7402 F3
+C 0x7405 F2
+C 0x7408 F1
+C 0x740B CODE
+C 0x7411 F4
+C 0x7414 F5
+C 0x741D +0x10
+C 0x7427 -0x10
+C 0x7431 la cifra baja de la parte alta + 1...
+C 0x7437 ...sin tocar la alta
+C 0x7442 -1...
+C 0x7448 ...sin tocar la alta
+C 0x7453 0xE0 <-> 0xF0
+C 0x745E encendido <-> apagado
+C 0x7466 encendido?
+C 0x7468 la parte alta de la direccion...
+C 0x746B ...en dos cifras
+C 0x7476 la baja
+C 0x7484 en pausa?
+C 0x748A no: un espacio
+C 0x748E si: un asterisco
+C 0x7493 las 5 letras...
+C 0x7496 ...arriba a la izquierda
+C 0x749F la direccion
+C 0x74A5 16 bytes
+C 0x74A8 uno...
+C 0x74A9 ...en dos cifras...
+C 0x74B2 ...y un blanco
+C 0x74B5 el siguiente
+C 0x74B9 los 8 primeros (24 letras)...
+C 0x74BC ...en la fila 2
+C 0x74C5 los 8 siguientes...
+C 0x74C8 ...en la fila 3
+C 0x74D4 la columna 30, desde arriba
+C 0x74D7 24 filas
+C 0x74D9 WRTVRM
+C 0x74DC la fila siguiente
+C 0x74E6 cede
+C 0x74EE el color de los patrones 0x10-0x17: 0xF1...
+C 0x74F0 ...WRTVRM
+C 0x74F3 una pausa
+C 0x74F9 ...y 0x11
+C 0x74FB WRTVRM
+C 0x7502 x...
+C 0x7503 ...x 4...
+C 0x7507 ...+ x...
+C 0x7508 ...+ 1
+C 0x750A el primer generador
+C 0x750D el segundo, un bit a la izquierda
+C 0x7511 el bit que sale y el bit 5...
+C 0x751B ...distintos: entra un 1
+C 0x751C guardado
+C 0x751F sumados
+C 0x7522 complemento...
+C 0x7527 ...+ 1
+C 0x752A Y / 8: la fila
+C 0x752F X / 2...
+C 0x7533 ...y la fila entra por arriba: X / 8 + fila x 64
+C 0x753B la parte alta de la fila
+C 0x753C + el mapa
+C 0x7540 la casilla
+C 0x7544 - el mapa
+C 0x754A el desplazamiento, guardado
+C 0x754C los 3 bits de arriba de la columna...
+C 0x7556 ...y la parte alta de X (la columna de 32 a 63)
+C 0x7559 X = la columna x 8
+C 0x755A fila: el desplazamiento / 64...
+C 0x7563 ...x 8: la Y
+C 0x7568 el bufer
+C 0x756B BC: cuantas letras
+C 0x756E hasta 0xFF
+C 0x7573 al bufer
+C 0x7576 una mas
+C 0x7579 el bufer...
+C 0x757D ...LDIRVM
+C 0x7583 el bufer
+C 0x7586 cuantas
+C 0x7589 hasta 0xFF
+C 0x7590 OJO: `inc d` en vez de `inc e`
+C 0x7594 HL = la direccion de la VRAM
+C 0x7596 FILVRM: A, BC veces
+C 0x759D MP=
+C 0x75A3 las vidas...
+C 0x75A6 ...+ 0x2F: las que quedan de reserva
+C 0x75AB WRTVRM
+C 0x75AE R=
+C 0x75B7 la ronda en BCD
+C 0x75BA en dos letras
+C 0x75BD la de las decenas: un cero...
+C 0x75C2 ...en blanco
+C 0x75CB 2 letras
+C 0x75CE en la fila 1, columna 26
+C 0x75E0 la cifra alta
+C 0x75E6 en la tabla de cifras
+C 0x75EE la letra
+C 0x75F1 la cifra baja
+C 0x75F4 en la tabla
+C 0x75FC la letra
+C 0x75FE C = la baja, B = la alta
+C 0x7613 el record: 0x2000 (BCD: 20000)
+C 0x7617 y la cifra de arriba
+C 0x761A HL = 0
+C 0x761C la puntuacion a cero
+C 0x7624 sin CHAMPION
+C 0x7631 26 vidas extra como mucho
+C 0x7636 la primera, a 20000
+C 0x7640 las siguientes, cada 40000
+C 0x764A ninguna dada
+C 0x764E la siguiente: la primera
+C 0x765A HI-SCORE...
+C 0x765D ...en la fila 0, columna 13
+C 0x7663 el record...
+C 0x7666 ...en la fila 1
+C 0x766C la puntuacion...
+C 0x766F ...en la fila 1
+C 0x7678 que se repinte
+C 0x767B solo la cifra baja de H
+C 0x767F decenas y centenas...
+C 0x7683 ...en BCD
+C 0x7687 millares
+C 0x768F y lo de arriba
+C 0x7698 la cifra de arriba del todo, ocupada: 8 cifras
+C 0x769B CHAMPION
+C 0x76A4 ha cambiado?
+C 0x76A7 la marca a cero
+C 0x76AA CHAMPION?
+C 0x76AE si: la puntuacion no se pinta
+C 0x76B0 la puntuacion...
+C 0x76B3 ...en la fila 1
+C 0x76BC contra el record
+C 0x76C3 menos: nada
+C 0x76C5 mas: record nuevo
+C 0x76C7 igual: la cifra de abajo
+C 0x76D1 record nuevo
+C 0x76DD pintado
+C 0x76E9 las dadas
+C 0x76ED todas: nada mas
+C 0x76EF la siguiente, contra la puntuacion
+C 0x76F7 menos: nada
+C 0x76F8 la parte alta
+C 0x7702 menos: nada
+C 0x7706 la primera?
+C 0x7709 si: la cuenta desde 0
+C 0x7716 una mas...
+C 0x7719 ...sin pasar de 0xFF
+C 0x771A guardado
+C 0x7720 + cada cuanto
+C 0x7724 en BCD
+C 0x773F una vida mas...
+C 0x7742 ...sin pasar de 0xFF
+C 0x7746 el marcador
+C 0x774B la voz 0: vida extra
+C 0x7750 al byte de arriba
+C 0x7752 el bufer
+C 0x7755 3 bytes
+C 0x7758 uno...
+C 0x7759 ...en dos letras
+C 0x7762 el de abajo
+C 0x7764 los 3
+C 0x7766 las 5 primeras letras...
+C 0x776B ...los ceros...
+C 0x7770 ...en blanco
+C 0x7774 hasta la primera cifra
+C 0x7776 un 0 detras: decenas
+C 0x777F 7 letras
+C 0x7782 LDIRVM
+C 0x7789 8 registros desde R0
+C 0x778D el valor
+C 0x778E WRTVDP
+C 0x7792 el siguiente
+C 0x7794 los 8
+C 0x77A1 0xE051 = 11, cada cuadro
+C 0x77A4 el giro, +1
+C 0x77A8 al llegar a 11...
+C 0x77AE ...vuelve a 1
+C 0x77B4 a 0x0F00
+C 0x77B7 4 bytes
+C 0x77C0 x 4
+C 0x77C2 en la copia
+C 0x77CA hasta el final de la copia (32 sprites)
+C 0x77D2 en la VRAM, despues de los que vienen antes
+C 0x77D9 detras del sprite 0
+C 0x77DC LDIRVM
+C 0x77E2 el giro en 1: ya esta
+C 0x77EA los sprites del 1 al giro...
+C 0x77F4 ...LDIRVM
+C 0x77FB 9 filas
+C 0x77FE la fila
+C 0x77FF SNSMAT
+C 0x7802 a 0xE007 + fila
+C 0x7803 la fila siguiente
+C 0x7805 las 9
+C 0x7807 R15 = 0x8F: el puerto de mandos 1
+C 0x780B WRTPSG
+C 0x780E R14...
+C 0x7810 ...RDPSG: la palanca y los botones (a nivel bajo)
+C 0x7813 0xE010
+C 0x781A copiando cada byte en el siguiente...
+C 0x781D ...0x1B0 bytes
+C 0x7826 guardado en 0xF1AB
+C 0x7829 R7...
+C 0x782C ...WRTPSG
+C 0x782F R6 = 0: el ruido
+C 0x7836 la tabla de voces
+C 0x7839 B: cuantas
+C 0x783B el byte bajo...
+C 0x7841 ...y el alto: 0xFFFF acaba
+C 0x7846 el siguiente puntero
+C 0x7847 una voz mas
+C 0x784B 0xF1AC
+C 0x7852 los volumenes a cero
+C 0x7855 desde la voz 0
+C 0x7859 un paso de la voz
+C 0x785D la siguiente
+C 0x785E hasta 0xF1AC
+C 0x7864 las tres que suenan, a los canales
+C 0x786B el tono bajo del canal A...
+C 0x786D ...a R0 (WRTPSG)
+C 0x7871 el alto, a R1
+C 0x7878 el volumen, a R8
+C 0x787E el canal B
+C 0x7882 R2
+C 0x7889 R3
+C 0x7890 R9
+C 0x7895 el canal C
+C 0x7899 R4
+C 0x78A0 R5
+C 0x78A7 R10
+C 0x78AE A a cero
+C 0x78B1 B
+C 0x78B4 C
+C 0x78B9 bit 0: pedida
+C 0x78BA no: a lo que suene
+C 0x78BE bit 1: sin mirar si suena
+C 0x78C1 0xF100 + voz: sonando?
+C 0x78C4 no: arranca
+C 0x78C6 si: la peticion se borra...
+C 0x78C8 ...y sigue la que sonaba
+C 0x78CD 0xF100 + voz...
+C 0x78CE ...= 1
+C 0x78D1 la voz x 2
+C 0x78D3 en la tabla de voces
+C 0x78DB D = 0xF0
+C 0x78DC 0xF080 + voz...
+C 0x78E0 ...el byte bajo del puntero
+C 0x78E3 0xF0A0 + voz...
+C 0x78E7 ...el alto
+C 0x78EA 0xF0A0 - 0x80 = 0xF020 + voz
+C 0x78EE la duracion a 0
+C 0x78F0 HL = 0xF000 + voz
+C 0x78F4 0xF100 + voz: suena?
+C 0x78F6 no: nada
+C 0x78F8 0xF020 + voz...
+C 0x78FD ...la duracion: acabada?
+C 0x7900 no: un cuadro menos
+C 0x7902 0xF040 + voz: la envolvente
+C 0x790A 0xF080 + voz: el puntero
+C 0x790D el byte...
+C 0x7910 ...y que es
+C 0x7913 el byte bajo del puntero
+C 0x7915 0xF0A0 + voz...
+C 0x7918 ...el alto
+C 0x7919 el byte de la voz
+C 0x791B el puntero, un paso mas...
+C 0x791C ...guardado: alto...
+C 0x791D ...y bajo (0xF080)
+C 0x7927 por debajo de 0xF0: una nota
+C 0x792B 0xFF
+C 0x792F 0xFE
+C 0x7933 0xFD
+C 0x7937 0xFC
+C 0x7939 0xF0-0xFB: nada
+C 0x793D la unidad
+C 0x793E 0xF180...
+C 0x7940 ...- 0x60 = 0xF120 + voz
+C 0x7943 guardada
+C 0x7945 y la orden siguiente
+C 0x794B el byte bajo de la envolvente
+C 0x794F el alto
+C 0x7950 0xF180 - 0x40 = 0xF140 + voz...
+C 0x7955 ...bajo...
+C 0x795A ...y 0xF160 alto
+C 0x795C de vuelta a 0xF080
+C 0x7960 y la orden siguiente
+C 0x7964 0xF180 - 0x80 = 0xF100 + voz
+C 0x7968 ya no suena
+C 0x796E el byte bajo del destino
+C 0x7972 el alto
+C 0x7973 al puntero: bajo (0xF080)...
+C 0x7978 ...y alto (0xF0A0)
+C 0x797C y la orden siguiente, alli
+C 0x7982 1-4
+C 0x7984 0xF180...
+C 0x7986 ...- 0x60: 0xF120, la unidad
+C 0x798B la unidad x (1-4)
+C 0x798F menos 1 (este cuadro ya cuenta)
+C 0x7990 la duracion (0xF020 + voz)
+C 0x7994 0xEC: silencio
+C 0x799A DE = 0xF020 + voz
+C 0x799B la tabla de tonos
+C 0x79A3 el tono...
+C 0x79A6 ...x 2
+C 0x79AA 0xF020 + 0xA0 = 0xF0C0 + voz...
+C 0x79AF ...el tono bajo
+C 0x79B0 0xF0E0 + voz...
+C 0x79B5 ...el alto
+C 0x79B7 0xF1E0...
+C 0x79B9 ...- 0xA0 = 0xF140 + voz: el principio de la envolvente...
+C 0x79C1 ...y 0xF160
+C 0x79C3 a la envolvente actual: 0xF060...
+C 0x79C8 ...y 0xF040
+C 0x79CD 0xF040 + voz
+C 0x79D0 la envolvente del silencio
+C 0x79D3 en 0xF040...
+C 0x79D8 ...y 0xF060
+C 0x79DE el puntero de la envolvente...
+C 0x79E3 ...su valor
+C 0x79E4 0x10: se queda
+C 0x79E8 0x11: al principio
+C 0x79EC el volumen
+C 0x79ED la envolvente un paso mas...
+C 0x79F3 ...guardada
+C 0x79F4 0xF040 + 0x140 = 0xF180 + voz...
+C 0x79F9 ...el volumen
+C 0x79FC 0xF160 + voz
+C 0x79FE 0xF140 + voz
+C 0x7A01 el principio, bajo...
+C 0x7A03 ...y alto
+C 0x7A05 a la envolvente actual (0xF060)...
+C 0x7A07 ...(0xF040)
+C 0x7A08 y su primer valor
+C 0x7A0D la copia de los canales
+C 0x7A10 cuantas voces
+C 0x7A14 3 canales
+C 0x7A16 suena?
+C 0x7A1C a su canal
+C 0x7A21 un canal menos: los tres ocupados, acabado
+C 0x7A23 la voz siguiente
+C 0x7A28 0xF0C0 + voz...
+C 0x7A2C ...el tono bajo
+C 0x7A2F 0xF0E0 + voz...
+C 0x7A33 ...el alto
+C 0x7A36 0xF1E0 - 0x60 = 0xF180 + voz...
+C 0x7A3B ...el volumen (0-15)

@@ -1,0 +1,13 @@
+# Traducciones de los textos del cartucho (tools/formatos.py, textos), una por linea:
+# direccion	original	castellano	ingles
+# El original se coteja con la ROM (tests/test_web.py): si no cuadra, la traduccion esta mal emparejada.
+# El juego esta en ingles: la columna inglesa lo dice. Las lineas en blanco (0x432A) no se traducen.
+431E	 GAME OVER 	FIN DE LA PARTIDA	(in English in the game)
+4427	HI-SCORE	PUNTUACIÓN MÁXIMA	(in English in the game)
+4430	(c) 1983 1984 NAMCO LTD.	(c) 1983 1984 NAMCO LTD.	(in English in the game)
+4447	ALL RIGHTS RESERVED	TODOS LOS DERECHOS RESERVADOS	(in English in the game)
+445B	PUSH SPACE KEY	PULSA LA TECLA ESPACIO	(in English in the game)
+73D4	SCORE	PUNTUACIÓN	(in English in the game)
+73E0	CHAMPION	CAMPEÓN	(in English in the game)
+75D8	MP=	MP= (delante de las vidas)	(in English in the game; it goes before the lives)
+75DC	R=	R= (delante de la ronda)	(in English in the game; it goes before the round)

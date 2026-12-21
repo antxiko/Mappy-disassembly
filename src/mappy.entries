@@ -1,0 +1,30 @@
+# Puntos de entrada que el trazado NO puede deducir solo.
+
+# El arranque: la cabecera da INIT en 0x4016.
+0x4016   # INIT
+
+# La interrupcion: el arranque pone "jp 0x40A6" en H.KEYI (0x401C-0x4026).
+0x40A6   # interrupcion
+
+# Las tareas: 0x40CA da a cada una su bloque de 0x20 bytes desde 0xEF00, con la pila en +0x1E y encima la
+# direccion de arranque de la tabla 0x40E4; 0x405E cambia de pila y la saca con `ret`.
+0x409E   # tarea 0 (bloque 0xEF00)
+0x72DC   # tarea 1 (bloque 0xEF20)
+0x40F3   # tarea 2 (bloque 0xEF40)
+0x5BFA   # tarea 3 (bloque 0xEF60)
+0x5D34   # tarea 4 (bloque 0xEF80)
+
+# Cuatro tablas de saltos de 30 punteros, cada una hasta el primero de sus destinos (`jp (hl)` en 0x458C,
+# 0x474E, 0x4B96 y 0x55AB; el indice es un byte par).
+!tabla 0x458D 30
+!tabla 0x474F 30
+!tabla 0x4B97 30
+!tabla 0x55AC 30
+
+# Trozos muertos (ninguna referencia en la ROM, ni puntero ni salto; la cobertura no los pisa): se trazan para
+# leerlos como codigo.
+0x40EE   # una tarea que solo cede
+0x73F9   # el visor de memoria de depuracion (F1-F5, CODE)
+0x74D2   # una columna de la pantalla a 0x10
+0x74E3   # una tarea que hace parpadear el color de 0x0F82
+0x7581   # como 0x7567, pero rellena la VRAM con A tantas veces como letras tenga el texto
